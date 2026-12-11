@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대림위키</title>
+<style>
+:root{--bg:#fff;--ink:#222;--sub:#6b6f76;--line:#dcdfe3;--brand:#1f5f8b;--brand-ink:#fff;--soft:#f4f6f8;--red:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#16181b;--ink:#e6e8ea;--sub:#9aa0a6;--line:#2c3036;--brand:#2b6f9f;--soft:#1e2125;--red:#e0675a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans KR",system-ui,sans-serif}
+a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}
+a.red{color:var(--red)}
+header{background:var(--brand);color:var(--brand-ink);display:flex;gap:12px;align-items:center;padding:8px 16px;flex-wrap:wrap}
+header a{color:var(--brand-ink)}
+.logo{font-weight:700;font-size:20px}
+header form{flex:1;min-width:160px;max-width:420px}
+header input{width:100%;padding:7px 12px;border:0;border-radius:4px;font:inherit}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:5px 12px;border-radius:4px}
+header button{background:transparent;color:var(--brand-ink);border-color:rgba(255,255,255,.5)}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px;display:grid;grid-template-columns:1fr 220px;gap:28px}
+main.one{grid-template-columns:1fr;max-width:760px}
+h1{font-size:28px;margin:0 0 4px;border-bottom:2px solid var(--line);padding-bottom:8px}
+h2{font-size:22px;border-bottom:1px solid var(--line);padding-bottom:4px;margin-top:28px}
+h3{font-size:18px}
+blockquote{margin:12px 0;padding:6px 14px;border-left:4px solid var(--line);background:var(--soft)}
+.tabs{display:flex;gap:6px;margin:8px 0 16px}
+.tabs button[disabled]{opacity:.45;cursor:not-allowed}
+.toc{position:sticky;top:12px;align-self:start;background:var(--soft);padding:12px 14px;border-radius:6px;font-size:14px}
+.toc b{display:block;margin-bottom:6px}.toc a{display:block;padding:2px 0}.toc .l3{padding-left:14px}
+.meta{color:var(--sub);font-size:13px;border-top:1px solid var(--line);margin-top:36px;padding-top:10px}
+ul.list{list-style:none;padding:0}ul.list li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.sub{color:var(--sub);font-size:13px}
+.center{text-align:center;padding:60px 0}
+@media(max-width:760px){main{grid-template-columns:1fr}.toc{position:static;order:-1}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#/">대림위키</a>
+  <form id="sf"><input id="q" type="search" placeholder="문서 검색" autocomplete="off"></form>
+  <a href="#/recent">최근 수정</a>
+  <a href="#/random">무작위</a>
+  <span id="auth"></span>
+</header>
+<div id="app"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = "https://esudmgnymlnrtngthqov.supabase.co";
+const SUPABASE_KEY = "sb_publishable_3pmk9kKlhQ13GJ4HYIPrLA_XHIREQzu";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "pkce" } });
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let session = null;
+
+// ---- 본문 렌더링 (편집기에서 저장한 내용을 화면에 그림) ----
+function renderText(n){
+  let h = esc(n.text);
+  for (const m of n.marks || []) {
+    if (m.type === "bold") h = `<strong>${h}</strong>`;
+    if (m.type === "italic") h = `<em>${h}</em>`;
+    if (m.type === "strike") h = `<s>${h}</s>`;
+    if (m.type === "link" && /^https?:\/\//.test(m.attrs?.href || "")) h = `<a href="${esc(m.attrs.href)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
+  }
+  return h;
+}
+function renderNode(n, toc){
+  const kids = () => (n.content || []).map(c => renderNode(c, toc)).join("");
+  switch (n.type) {
+    case "doc": return kids();
+    case "text": return renderText(n);
+    case "paragraph": return `<p>${kids()}</p>`;
+    case "heading": {
+      const lv = Math.min(Math.max(n.attrs?.level || 2, 2), 3), id = "h" + toc.length;
+      toc.push({ id, lv, text: (n.content || []).map(c => c.text || "").join("") });
+      return `<h${lv} id="${id}">${kids()}</h${lv}>`;
+    }
+    case "bulletList": return `<ul>${kids()}</ul>`;
+    case "orderedList": return `<ol>${kids()}</ol>`;
+    case "listItem": return `<li>${kids()}</li>`;
+    case "blockquote": return `<blockquote>${kids()}</blockquote>`;
+    case "hardBreak": return "<br>";
+    default: return kids();
+  }
+}
+
+// ---- 화면들 ----
+function renderAuth(){
+  const el = $("#auth");
+  if (!session) { el.innerHTML = `<button id="login">디스코드로 로그인</button>`; $("#login").onclick = login; }
+  else {
+    const m = session.user.user_metadata || {};
+    el.innerHTML = `${esc(m.custom_claims?.global_name || m.full_name || "멤버")} <button id="logout">로그아웃</button>`;
+    $("#logout").onclick = () => db.auth.signOut();
+  }
+}
+function login(){ db.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname } }); }
+
+function loginPage(){
+  app.innerHTML = `<div class="center"><h1 style="border:0">대림위키</h1><p>대림동 멤버만 볼 수 있는 위키예요.</p><button id="l2">디스코드로 로그인</button></div>`;
+  $("#l2").onclick = login;
+}
+function listHtml(rows){
+  if (!rows.length) return `<p class="sub">아직 문서가 없어요.</p>`;
+  return `<ul class="list">` + rows.map(d => `<li><a href="#/w/${encodeURIComponent(d.title)}">${esc(d.title)}</a><span class="sub">${esc(d.category)} · ${new Date(d.updated_at).toLocaleDateString("ko-KR")}</span></li>`).join("") + `</ul>`;
+}
+async function recentPage(limit, title){
+  const { data, error } = await db.from("documents").select("title,category,updated_at").eq("is_deleted", false).order("updated_at", { ascending: false }).limit(limit);
+  app.innerHTML = `<main class="one"><div><h1>${title}</h1>${error ? `<p>불러오지 못했어요: ${esc(error.message)}</p>` : listHtml(data)}</div></main>`;
+}
+async function searchPage(q){
+  const { data, error } = await db.from("documents").select("title,category,updated_at").eq("is_deleted", false).ilike("title", `%${q.replace(/[%_]/g, "")}%`).limit(50);
+  app.innerHTML = `<main class="one"><div><h1>“${esc(q)}” 검색 결과</h1>${error ? esc(error.message) : listHtml(data)}</div></main>`;
+}
+async function randomPage(){
+  const { data } = await db.from("documents").select("title").eq("is_deleted", false).limit(200);
+  if (!data?.length) { location.hash = "#/"; return; }
+  location.hash = "#/w/" + encodeURIComponent(data[Math.floor(Math.random() * data.length)].title);
+}
+async function docPage(title){
+  const { data: d, error } = await db.from("documents")
+    .select("*, creator:profiles!documents_created_by_fkey(nickname), updater:profiles!documents_updated_by_fkey(nickname)")
+    .eq("title", title).eq("is_deleted", false).maybeSingle();
+  if (error) { app.innerHTML = `<main class="one"><div>불러오지 못했어요: ${esc(error.message)}</div></main>`; return; }
+  if (!d) { app.innerHTML = `<main class="one"><div><h1>${esc(title)}</h1><p>이 문서는 아직 없어요.</p><div class="tabs"><button disabled title="다음 단계에서 열려요">문서 만들기</button></div></div></main>`; return; }
+  let body = "", toc = [];
+  if (d.current_revision_id) {
+    const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle();
+    if (r) body = renderNode(r.content, toc);
+  }
+  const tocHtml = toc.length ? `<aside class="toc"><b>목차</b>${toc.map(t => `<a class="l${t.lv}" href="#" data-t="${t.id}">${esc(t.text)}</a>`).join("")}</aside>` : "";
+  app.innerHTML = `<main><article>
+    <h1>${esc(d.title)}</h1>
+    <div class="tabs"><button disabled title="다음 단계에서 열려요">편집</button><button disabled title="다음 단계에서 열려요">역사</button><span class="sub" style="align-self:center">${esc(d.category)}</span></div>
+    ${body || `<p class="sub">내용이 비어 있어요.</p>`}
+    <div class="meta">최초 작성 ${esc(d.creator?.nickname || "알 수 없음")} · 최근 수정 ${esc(d.updater?.nickname || "알 수 없음")} (${new Date(d.updated_at).toLocaleString("ko-KR")})</div>
+  </article>${tocHtml}</main>`;
+  app.querySelectorAll("[data-t]").forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.t)?.scrollIntoView({ behavior: "smooth" }); });
+}
+
+async function route(){
+  if (!session) return loginPage();
+  const h = decodeURIComponent(location.hash.slice(1)) || "/";
+  if (h.startsWith("/w/")) return docPage(h.slice(3));
+  if (h.startsWith("/search/")) return searchPage(h.slice(8));
+  if (h === "/recent") return recentPage(50, "최근 수정된 문서");
+  if (h === "/random") return randomPage();
+  return recentPage(10, "대림위키에 오신 걸 환영해요");
+}
+$("#sf").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim(); if (q) location.hash = "#/search/" + encodeURIComponent(q); };
+window.addEventListener("hashchange", route);
+db.auth.onAuthStateChange((_e, s) => { session = s; renderAuth(); route(); if (location.search.includes("code=")) history.replaceState(null, "", location.pathname + location.hash); });
+db.auth.getSession().then(({ data }) => { session = data.session; renderAuth(); route(); });
+</script>
+</body>
+</html>
