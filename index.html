@@ -55,7 +55,7 @@ article th,#ed th{background:var(--soft)}
 article td p,article th p,#ed td p,#ed th p{margin:0}
 #ed .selectedCell{background:rgba(31,95,139,.18)}
 .wl{color:var(--link);border-bottom:1px solid var(--link)}
-a.ext::before,#ed a[href]::before{content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:.3em;vertical-align:-.28em;border-radius:5px;background:#38719C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E") center/72% no-repeat}
+a.ext::before,#ed a[href]::before,.ibedit a[href]::before{content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:.3em;vertical-align:-.28em;border-radius:5px;background:#38719C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E") center/72% no-repeat}
 .pop,.cm{position:fixed;z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
 .pop{padding:10px;width:min(360px,calc(100vw - 16px))}
 .cm{padding:4px;min-width:160px}
@@ -101,6 +101,9 @@ h4{font-size:16px}
 #ed .ProseMirror h2::before{content:counter(h2) ". ";color:var(--link)}
 #ed .ProseMirror h3::before{content:counter(h2) "." counter(h3) ". ";color:var(--link)}
 #ed .ProseMirror h4::before{content:counter(h2) "." counter(h3) "." counter(h4) ". ";color:var(--link)}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.push{margin-left:auto}
+button.danger{color:var(--red);border-color:var(--red)}
 .slotrow{display:flex;gap:14px;align-items:flex-start;margin:10px 0 16px}
 .slot{width:140px;height:140px;flex:none;border:2px dashed var(--line);border-radius:8px;background:var(--soft);color:var(--sub);font-size:44px;line-height:1;cursor:pointer;overflow:hidden;padding:0;display:flex;align-items:center;justify-content:center}
 .slot:hover{border-color:var(--brand);color:var(--brand)}
@@ -334,18 +337,12 @@ async function docPage(title){
   const backHtml = backs.length ? `<h3>이 문서를 링크한 문서</h3><ul>${backs.map(t => `<li><a href="#/w/${encodeURIComponent(t)}">${esc(t)}</a></li>`).join("")}</ul>` : "";
   app.innerHTML = `<main class="doc"><article>
     <h1>${esc(d.title)}</h1>
-    <div class="tabs"><a class="btn" href="#/edit/${encodeURIComponent(d.title)}">편집</a><a class="btn" href="#/history/${encodeURIComponent(d.title)}">역사</a>${isStaff() ? `<button type="button" id="delDoc">삭제</button>` : ""}<a class="sub" style="align-self:center" href="#/c/${encodeURIComponent(d.category)}">분류: ${esc(d.category)}</a></div>
+    <div class="tabs"><a class="btn" href="#/edit/${encodeURIComponent(d.title)}">편집</a><a class="btn" href="#/history/${encodeURIComponent(d.title)}">역사</a><a class="sub" style="align-self:center" href="#/c/${encodeURIComponent(d.category)}">분류: ${esc(d.category)}</a></div>
     ${topHtml(box, doc)}
     ${backHtml}
     <div class="meta">최초 작성 ${esc(d.creator?.nickname || "알 수 없음")} · 최근 수정 ${esc(d.updater?.nickname || "알 수 없음")} (${new Date(d.updated_at).toLocaleString("ko-KR")})</div>
   </article></main>`;
   bindDoc();
-  const dd = $("#delDoc");
-  if (dd) dd.onclick = async () => {
-    if (!confirm(`‘${d.title}’ 문서를 삭제할까요?\n이력은 남아 있고, 운영진이 ‘삭제된 문서’에서 복구할 수 있어요.`)) return;
-    const { error: e } = await db.from("documents").update({ is_deleted: true, updated_by: session.user.id, updated_at: new Date().toISOString() }).eq("id", d.id);
-    if (e) alert("삭제하지 못했어요: " + e.message); else location.hash = "#/";
-  };
 }
 
 function blockedPage(){
@@ -456,7 +453,7 @@ const strToDoc = v => {
   const parts = String(v || "").split(/(\[\[[^\[\]]{1,100}\]\])/).filter(Boolean).map(p => /^\[\[.+\]\]$/.test(p) ? { type: "wikiLink", attrs: { title: p.slice(2, -2).trim() } } : { type: "text", text: p });
   return { type: "doc", content: [parts.length ? { type: "paragraph", content: parts } : { type: "paragraph" }] };
 };
-const docEmpty = n => n.type === "wikiLink" ? false : n.type === "text" ? !(n.text || "").trim() : (n.content || []).every(docEmpty);
+const docEmpty = n => !n ? true : n.type === "wikiLink" ? false : n.type === "text" ? !(n.text || "").trim() : (n.content || []).every(docEmpty);
 function ctrBefore(nodes, end){
   const c = [0, 0, 0];
   for (let i = 0; i < end; i++) {
@@ -494,16 +491,18 @@ async function editPage(title, secIdx){
     <div class="ibedit"><b>소개란</b> <span class="sub">문서 오른쪽 위에 표로 보여요. 내용 칸을 누르면 아래 도구 모음(굵게, 링크, 문서 링크)을 그대로 쓸 수 있어요.</span>
       <div class="slotrow"><button type="button" class="slot" id="slot" aria-label="대표 이미지 추가"></button>
         <div class="sub"><b>대표 이미지 (문서당 1장)</b><br>jpg · png · webp · gif, 최대 2MB<br>큰 사진은 자동으로 줄여서 올려요.<br><span id="imsg"></span><span id="imact"></span></div></div>
-      <div id="ibrows"></div><button type="button" id="ibadd">+ 항목 추가</button></div>
-    <p class="sub">첫 문단은 문서 소개로 써 주세요. 제목을 넣으면 소개 아래에 목차가 자동으로 만들어져요.</p>`;
+      <div id="ibrows"></div><button type="button" id="ibadd">+ 항목 추가</button></div>`;
   app.innerHTML = `<main class="one"><div>
     <h1>${esc(title)} <span class="sub">${d ? "편집" : "새 문서"}</span></h1>
+    <div id="editarea">
     ${top}
     <div class="tb" id="tb">${TB.map(([k, t, l, tt]) => `<button type="button" data-k="${k}" ${tt ? 'data-t="1" hidden' : ""} title="${t}" aria-label="${t}">${l}</button>`).join("")}</div>
     <div id="ed"></div>
     <p class="sub">실행 취소는 Ctrl+Z, 다시 실행은 Ctrl+Shift+Z예요. 마우스 오른쪽 버튼을 누르면 링크 메뉴가 떠요. 제목 앞의 번호는 저장하면 문서에 보이는 번호와 같아요.</p>
+    </div>
+    <div id="pv" hidden></div>
     <p><input type="text" id="sum" maxlength="100" placeholder="수정 요약 (선택)" style="width:100%"></p>
-    <p><button class="primary" id="save">저장</button> <a class="btn" href="${back}">취소</a> <span class="sub" id="msg"></span></p></div></main>
+    <p class="actions"><button class="primary" id="save">저장</button> <a class="btn" href="${back}">취소</a> <button type="button" id="pvb">미리보기</button> <span class="sub" id="msg"></span>${d && !secK && isStaff() ? `<button type="button" id="delDoc" class="danger push">삭제</button>` : ""}</p></div></main>
     <div class="pop" id="wp" hidden><b class="sub">문서 링크</b><input type="text" id="wt" list="wl" placeholder="연결할 문서 제목" style="width:100%;margin:6px 0" autocomplete="off"><datalist id="wl"></datalist><button type="button" class="primary" id="wok">넣기</button> <span class="sub">[[문서 제목]]을 직접 입력해도 돼요.</span></div>
     <div class="cm" id="cm" hidden><button type="button" data-c="link">링크 넣기</button><button type="button" data-c="wiki">문서 링크 넣기</button></div>`;
 
@@ -526,7 +525,7 @@ async function editPage(title, secIdx){
     const j = ed.getJSON();
     if (imgSrc) j.image = { src: imgSrc };
     syncRows();
-    const rr = rows.map(r => ({ k: r.k.trim(), v: r.doc })).filter(r => r.k && !docEmpty(r.doc));
+    const rr = rows.map(r => ({ k: r.k.trim(), v: r.doc })).filter(r => r.k && !docEmpty(r.v));
     if (rr.length) j.infobox = { rows: rr };
     return j;
   };
@@ -616,6 +615,22 @@ async function editPage(title, secIdx){
   document.onmousedown = e => { const c = $("#cm"), w = $("#wp"); if (c && !e.target.closest("#cm")) c.hidden = true; if (w && !e.target.closest("#wp")) w.hidden = true; };
   document.onkeydown = e => { if (e.key === "Escape") { const c = $("#cm"), w = $("#wp"); if (c) c.hidden = true; if (w) w.hidden = true; } };
 
+  let previewing = false;
+  $("#pvb").onclick = async () => {
+    const b = $("#pvb");
+    if (previewing) { previewing = false; $("#pv").hidden = true; $("#editarea").hidden = false; b.textContent = "미리보기"; return; }
+    const payload = secK ? { type: "doc", content: ed.getJSON().content } : docJson();
+    await prepLinks(payload);
+    $("#pv").innerHTML = `<div class="note">미리보기예요. 아직 저장되지 않았어요.${secK ? " (이 문단만 보여요)" : ""}</div><article><h1>${esc(title)}</h1>${topHtml(secK ? "" : infoboxHtml(payload, title), renderDoc(payload, null))}</article>`;
+    previewing = true; $("#editarea").hidden = true; $("#pv").hidden = false; b.textContent = "편집으로 돌아가기"; bindDoc(); scrollTo(0, 0);
+  };
+  const delBtn = $("#delDoc");
+  if (delBtn) delBtn.onclick = async () => {
+    if (!confirm(`‘${d.title}’ 문서를 삭제할까요?\n\n※ 이 삭제 버튼은 운영진에게만 보여요.\n이력은 남아 있고, 운영진이 ‘삭제된 문서’ 목록에서 복구할 수 있어요.`)) return;
+    const { error: e } = await db.from("documents").update({ is_deleted: true, updated_by: session.user.id, updated_at: new Date().toISOString() }).eq("id", d.id);
+    if (e) { $("#msg").textContent = "삭제하지 못했어요: " + e.message; return; }
+    rows.forEach(r => r.ed?.destroy()); ed.destroy(); location.hash = "#/";
+  };
   $("#save").onclick = async () => {
     const btn = $("#save"), msg = $("#msg"); btn.disabled = true; msg.textContent = "저장 중…";
     try {
