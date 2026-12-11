@@ -7,11 +7,11 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#fff;--ink:#222;--sub:#6b6f76;--line:#dcdfe3;--brand:#1f5f8b;--brand-ink:#fff;--soft:#f4f6f8;--red:#c0392b}
-@media(prefers-color-scheme:dark){:root{--bg:#16181b;--ink:#e6e8ea;--sub:#9aa0a6;--line:#2c3036;--brand:#2b6f9f;--soft:#1e2125;--red:#e0675a}}
+:root{--bg:#fff;--ink:#222;--sub:#6b6f76;--line:#dcdfe3;--brand:#38719C;--link:#38719C;--brand-ink:#fff;--soft:#f4f6f8;--red:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#16181b;--ink:#e6e8ea;--sub:#9aa0a6;--line:#2c3036;--brand:#38719C;--link:#6fa8d4;--soft:#1e2125;--red:#e0675a}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans KR",system-ui,sans-serif}
-a{color:var(--brand);text-decoration:none}a:hover{text-decoration:underline}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 a.red{color:var(--red)}
 header{background:var(--brand);color:var(--brand-ink);display:flex;gap:12px;align-items:center;padding:8px 16px;flex-wrap:wrap}
 header a{color:var(--brand-ink)}
@@ -37,7 +37,7 @@ blockquote{margin:12px 0;padding:6px 14px;border-left:4px solid var(--line);back
 .tabs button[disabled]{opacity:.45;cursor:not-allowed}
 .toc{position:sticky;top:12px;align-self:start;background:var(--soft);padding:12px 14px;border-radius:6px;font-size:14px}
 .toc b{display:block;margin-bottom:6px}.toc a{display:block;padding:2px 0}.toc .l3{padding-left:14px}
-.meta{color:var(--sub);font-size:13px;border-top:1px solid var(--line);margin-top:36px;padding-top:10px}
+.meta{clear:both;color:var(--sub);font-size:13px;border-top:1px solid var(--line);margin-top:36px;padding-top:10px}
 ul.list{list-style:none;padding:0}ul.list li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
 .sub{color:var(--sub);font-size:13px}
 article img,#ed img{max-width:100%;max-height:480px;border-radius:4px;display:block;margin:10px 0}
@@ -50,13 +50,27 @@ article th,article td,#ed th,#ed td{border:1px solid var(--line);padding:6px 10p
 article th,#ed th{background:var(--soft)}
 article td p,article th p,#ed td p,#ed th p{margin:0}
 #ed .selectedCell{background:rgba(31,95,139,.18)}
-.wl{color:var(--brand);border-bottom:1px solid var(--brand)}
+.wl{color:var(--link);border-bottom:1px solid var(--link)}
+a.ext::before,#ed a[href]::before{content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:.3em;vertical-align:-.28em;border-radius:5px;background:#38719C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E") center/72% no-repeat}
+.pop,.cm{position:fixed;z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+.pop{padding:10px;width:min(360px,calc(100vw - 16px))}
+.cm{padding:4px;min-width:160px}
+.pop[hidden],.cm[hidden]{display:none}
+.cm button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 12px}
+.cm button:hover{background:var(--soft)}
+.slotrow{display:flex;gap:14px;align-items:flex-start;margin:10px 0 16px}
+.slot{width:140px;height:140px;flex:none;border:2px dashed var(--line);border-radius:8px;background:var(--soft);color:var(--sub);font-size:44px;line-height:1;cursor:pointer;overflow:hidden;padding:0;display:flex;align-items:center;justify-content:center}
+.slot:hover{border-color:var(--brand);color:var(--brand)}
+.slot img{width:100%;height:100%;object-fit:cover;margin:0;max-height:none;border-radius:0}
+.pic{float:right;margin:0 0 12px 18px;max-width:min(280px,45%)}
+.pic img{width:100%;max-height:none;margin:0;display:block;border:1px solid var(--line)}
+@media(max-width:760px){.pic{float:none;max-width:100%;margin:0 0 12px}}
 #auth .menu a{display:block;padding:8px 12px;color:var(--ink);border-radius:4px}
 #auth .menu a:hover{background:var(--soft);text-decoration:none}
 a.btn,button.primary{display:inline-block;font:inherit;padding:5px 12px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink)}
 a.btn:hover{text-decoration:none;background:var(--line)}
 a.btn.primary,button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
-.tb{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:var(--soft)}
+.tb{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:var(--soft);position:sticky;top:0;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .tb button{min-width:34px;padding:4px 9px}
 .tb button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 #ed .ProseMirror{min-height:320px;padding:12px 16px;border:1px solid var(--line);border-radius:0 0 6px 6px}
@@ -86,6 +100,7 @@ const $ = s => document.querySelector(s);
 const app = $("#app");
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const IMG_BASE = "https://esudmgnymlnrtngthqov.supabase.co/storage/v1/object/public/wiki-images/";
+const picFig = (u, t) => u && u.startsWith(IMG_BASE) ? `<figure class="pic"><img src="${esc(u)}" alt="${esc(t)}"></figure>` : "";
 const fmt = t => new Date(t).toLocaleString("ko-KR");
 let myRole = "member", EXIST = new Set();
 const isStaff = () => myRole === "staff" || myRole === "admin";
@@ -98,7 +113,7 @@ function renderText(n){
     if (m.type === "bold") h = `<strong>${h}</strong>`;
     if (m.type === "italic") h = `<em>${h}</em>`;
     if (m.type === "strike") h = `<s>${h}</s>`;
-    if (m.type === "link" && /^https?:\/\//.test(m.attrs?.href || "")) h = `<a href="${esc(m.attrs.href)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
+    if (m.type === "link" && /^https?:\/\//.test(m.attrs?.href || "")) h = `<a class="ext" href="${esc(m.attrs.href)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
   }
   return h;
 }
@@ -123,7 +138,7 @@ function renderNode(n, toc){
     case "tableRow": return `<tr>${kids()}</tr>`;
     case "tableHeader": return `<th>${kids()}</th>`;
     case "tableCell": return `<td>${kids()}</td>`;
-    case "image": { const u = n.attrs?.src || ""; return /^https:\/\//.test(u) ? `<img src="${esc(u)}" alt="${esc(n.attrs?.alt)}" loading="lazy" referrerpolicy="no-referrer">` : ""; }
+    case "image": { const u = n.attrs?.src || ""; return u.startsWith(IMG_BASE) ? `<img src="${esc(u)}" alt="${esc(n.attrs?.alt)}" loading="lazy">` : ""; }
     default: return kids();
   }
 }
@@ -188,10 +203,10 @@ async function docPage(title){
     .eq("title", title).eq("is_deleted", false).maybeSingle();
   if (error) { app.innerHTML = `<main class="one"><div>불러오지 못했어요: ${esc(error.message)}</div></main>`; return; }
   if (!d) { app.innerHTML = `<main class="one"><div><h1>${esc(title)}</h1><p>이 문서는 아직 없어요.</p><div class="tabs"><a class="btn primary" href="#/edit/${encodeURIComponent(title)}">문서 만들기</a></div></div></main>`; return; }
-  let body = "", toc = [];
+  let body = "", toc = [], pic = "";
   if (d.current_revision_id) {
     const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle();
-    if (r) { await prepLinks(r.content); body = renderNode(r.content, toc); }
+    if (r) { await prepLinks(r.content); body = renderNode(r.content, toc); pic = r.content.image?.src || ""; }
   }
   const { data: bl } = await db.from("links").select("doc:documents(title,is_deleted)").eq("to_title", d.title);
   const backs = [...new Set((bl || []).map(x => x.doc).filter(x => x && !x.is_deleted).map(x => x.title))];
@@ -200,7 +215,7 @@ async function docPage(title){
   app.innerHTML = `<main><article>
     <h1>${esc(d.title)}</h1>
     <div class="tabs"><a class="btn" href="#/edit/${encodeURIComponent(d.title)}">편집</a><a class="btn" href="#/history/${encodeURIComponent(d.title)}">역사</a><span class="sub" style="align-self:center">${esc(d.category)}</span></div>
-    ${body || `<p class="sub">내용이 비어 있어요.</p>`}
+    ${picFig(pic, d.title)}${body || `<p class="sub">내용이 비어 있어요.</p>`}
     ${backHtml}
     <div class="meta">최초 작성 ${esc(d.creator?.nickname || "알 수 없음")} · 최근 수정 ${esc(d.updater?.nickname || "알 수 없음")} (${new Date(d.updated_at).toLocaleString("ko-KR")})</div>
   </article>${tocHtml}</main>`;
@@ -236,6 +251,7 @@ async function boot(s){
 }
 async function uploadImage(file){
   if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error("jpg, png, webp, gif 파일만 올릴 수 있어요.");
+  if (file.size > 20 * 1024 * 1024) throw new Error("원본 파일이 너무 커요 (20MB 이하).");
   const bmp = await createImageBitmap(file);
   const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const cv = document.createElement("canvas");
@@ -243,6 +259,7 @@ async function uploadImage(file){
   cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
   const blob = await new Promise(r => cv.toBlob(r, "image/webp", 0.85));
   if (!blob) throw new Error("이미지를 변환하지 못했어요.");
+  if (blob.size > 2 * 1024 * 1024) throw new Error("줄여도 2MB를 넘어요. 더 작은 이미지를 써 주세요.");
   const path = `${session.user.id}/${crypto.randomUUID()}.${blob.type === "image/webp" ? "webp" : "png"}`;
   const { error } = await db.storage.from("wiki-images").upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
   if (error) throw error;
@@ -285,7 +302,7 @@ async function revPage(id){
   app.innerHTML = `<main class="one"><article><h1>${esc(r.doc.title)}</h1>
     <div class="note">${cur ? "현재 버전" : "이전 버전"} · ${fmt(r.created_at)} · ${esc(r.author?.nickname || "알 수 없음")}${r.summary ? " · " + esc(r.summary) : ""}</div>
     <div class="tabs"><a class="btn" href="#/history/${t}">이력</a><a class="btn" href="#/w/${t}">현재 문서</a>${isStaff() && !cur ? `<button id="rs">이 버전으로 복구</button>` : ""}</div>
-    ${renderNode(r.content, [])}</article></main>`;
+    ${picFig(r.content.image?.src, r.doc.title)}${renderNode(r.content, [])}</article></main>`;
   const rs = $("#rs");
   if (rs) rs.onclick = async () => { try { if (await restoreRev(r.id)) location.hash = "#/w/" + t; } catch (e) { alert("복구하지 못했어요: " + (e.message || e)); } };
 }
@@ -306,49 +323,82 @@ async function adminPage(){
   });
 }
 const CATS = ["인물","별명","사건 및 일화","유행어 및 밈","동아리 역사","장소","프로젝트","기타"];
-const TB = [["h2","소제목","제목"],["h3","작은 제목","소제목"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["image","이미지 올리기 (문서당 1장)","이미지"],["imgurl","이미지 주소로 넣기","이미지 주소"],["wiki","다른 문서로 연결","문서 링크"],["tbl","표 넣기","표"],["addrow","아래에 행 추가","행 +",1],["addcol","오른쪽에 열 추가","열 +",1],["delrow","현재 행 삭제","행 −",1],["delcol","현재 열 삭제","열 −",1],["deltbl","표 삭제","표 삭제",1],["undo","되돌리기","↶"],["redo","다시 실행","↷"]];
+const TB = [["h2","소제목","제목"],["h3","작은 제목","소제목"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["wiki","다른 문서로 연결","문서 링크"],["tbl","표 넣기","표"],["addrow","아래에 행 추가","행 +",1],["addcol","오른쪽에 열 추가","열 +",1],["delrow","현재 행 삭제","행 −",1],["delcol","현재 열 삭제","열 −",1],["deltbl","표 삭제","표 삭제",1]];
 async function waitEditor(){ for (let i = 0; i < 100 && !window.createEditor; i++) await new Promise(r => setTimeout(r, 100)); if (!window.createEditor) throw new Error("편집기를 불러오지 못했어요. 새로고침해 주세요."); }
 async function editPage(title){
   const { data: d } = await db.from("documents").select("id,title,category,current_revision_id").eq("title", title).eq("is_deleted", false).maybeSingle();
-  let content = { type: "doc", content: [{ type: "paragraph" }] };
-  if (d?.current_revision_id) { const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle(); if (r) content = r.content; }
+  let content = { type: "doc", content: [{ type: "paragraph" }] }, imgSrc = "";
+  if (d?.current_revision_id) {
+    const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle();
+    if (r) { content = { type: "doc", content: r.content.content || [{ type: "paragraph" }] }; imgSrc = r.content.image?.src || ""; }
+  }
   try { await waitEditor(); } catch (e) { app.innerHTML = `<main class="one"><div>${esc(e.message)}</div></main>`; return; }
   const back = "#/w/" + encodeURIComponent(title);
   app.innerHTML = `<main class="one"><div>
     <h1>${esc(title)} <span class="sub">${d ? "편집" : "새 문서"}</span></h1>
     <p><label class="sub">분류 <select id="cat">${CATS.map(c => `<option${(d?.category || "기타") === c ? " selected" : ""}>${c}</option>`).join("")}</select></label></p>
-    <div class="note" id="wp" hidden><input type="text" id="wt" list="wl" placeholder="연결할 문서 제목" style="width:60%" autocomplete="off"><datalist id="wl"></datalist> <button type="button" id="wok">넣기</button> <span class="sub">본문에서 [[문서 제목]]을 직접 입력해도 돼요.</span></div>
+    <div class="slotrow"><button type="button" class="slot" id="slot" aria-label="대표 이미지 추가"></button>
+      <div class="sub"><b>대표 이미지 (문서당 1장)</b><br>jpg · png · webp · gif, 최대 2MB<br>큰 사진은 자동으로 줄여서 올려요.<br><span id="imsg"></span><span id="imact"></span></div></div>
     <div class="tb" id="tb">${TB.map(([k, t, l, tt]) => `<button type="button" data-k="${k}" ${tt ? 'data-t="1" hidden' : ""} title="${t}" aria-label="${t}">${l}</button>`).join("")}</div>
     <div id="ed"></div>
+    <p class="sub">실행 취소는 Ctrl+Z, 다시 실행은 Ctrl+Shift+Z예요. 본문에서 마우스 오른쪽 버튼을 누르면 링크 메뉴가 떠요.</p>
     <p><input type="text" id="sum" maxlength="100" placeholder="수정 요약 (선택)" style="width:100%"></p>
-    <p><button class="primary" id="save">저장</button> <a class="btn" href="${back}">취소</a> <span class="sub" id="msg"></span></p></div></main>`;
+    <p><button class="primary" id="save">저장</button> <a class="btn" href="${back}">취소</a> <span class="sub" id="msg"></span></p></div></main>
+    <div class="pop" id="wp" hidden><b class="sub">문서 링크</b><input type="text" id="wt" list="wl" placeholder="연결할 문서 제목" style="width:100%;margin:6px 0" autocomplete="off"><datalist id="wl"></datalist><button type="button" class="primary" id="wok">넣기</button> <span class="sub">[[문서 제목]]을 직접 입력해도 돼요.</span></div>
+    <div class="cm" id="cm" hidden><button type="button" data-c="link">링크 넣기</button><button type="button" data-c="wiki">문서 링크 넣기</button></div>`;
+
+  // 대표 이미지 칸
+  const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/jpeg,image/png,image/webp,image/gif";
+  const drawSlot = () => {
+    $("#slot").innerHTML = imgSrc ? `<img src="${esc(imgSrc)}" alt="대표 이미지">` : "+";
+    $("#imact").innerHTML = imgSrc ? `<a href="#" data-i="swap">바꾸기</a> · <a href="#" data-i="del">삭제</a>` : "";
+  };
+  $("#slot").onclick = () => fi.click();
+  $("#imact").onclick = e => { const a = e.target.closest("[data-i]"); if (!a) return; e.preventDefault(); if (a.dataset.i === "swap") fi.click(); else { imgSrc = ""; drawSlot(); } };
+  fi.onchange = async () => {
+    const f = fi.files[0]; fi.value = ""; if (!f) return;
+    $("#imsg").textContent = "올리는 중… ";
+    try { imgSrc = await uploadImage(f); $("#imsg").textContent = ""; drawSlot(); }
+    catch (e) { $("#imsg").textContent = "올리지 못했어요: " + (e.message || e) + " "; }
+  };
+  drawSlot();
+
+  // 편집기
   const mark = () => app.querySelectorAll("#tb [data-k]").forEach(b => {
     const k = b.dataset.k, a = { h2: ["heading", { level: 2 }], h3: ["heading", { level: 3 }], bold: ["bold"], italic: ["italic"], strike: ["strike"], bullet: ["bulletList"], ordered: ["orderedList"], quote: ["blockquote"], link: ["link"] }[k];
     b.classList.toggle("on", !!a && ed.isActive(...a));
     if (b.dataset.t) b.hidden = !ed.isActive("table");
   });
   const ed = window.createEditor($("#ed"), content, mark);
-  const uploads = () => { let n = 0; ed.state.doc.descendants(nd => { if (nd.type.name === "image" && (nd.attrs.src || "").startsWith(IMG_BASE)) n++; }); return n; };
-  const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/jpeg,image/png,image/webp,image/gif";
-  fi.onchange = async () => {
-    const f = fi.files[0]; fi.value = ""; if (!f) return;
-    $("#msg").textContent = "이미지 올리는 중…";
-    try { const url = await uploadImage(f); ed.chain().focus().setImage({ src: url, alt: f.name.replace(/\.[^.]+$/, "") }).run(); $("#msg").textContent = ""; }
-    catch (e) { $("#msg").textContent = "이미지를 올리지 못했어요: " + (e.message || e); }
+  const docJson = () => { const j = ed.getJSON(); if (imgSrc) j.image = { src: imgSrc }; return j; };
+
+  // 문서 링크 입력창 (툴바 버튼이나 오른쪽 클릭 메뉴에서 열려요)
+  let tm;
+  $("#wt").oninput = () => { clearTimeout(tm); tm = setTimeout(async () => {
+    const q = $("#wt").value.trim().replace(/[%_,()]/g, ""); if (!q) return;
+    const { data } = await db.from("documents").select("title").eq("is_deleted", false).ilike("title", `%${q}%`).limit(8);
+    $("#wl").innerHTML = (data || []).map(r => `<option value="${esc(r.title)}">`).join("");
+  }, 200); };
+  const showWiki = (x, y) => {
+    const { from, to, empty } = ed.state.selection, wp = $("#wp");
+    const sel = empty ? "" : ed.state.doc.textBetween(from, to, " ").trim();
+    $("#wt").value = sel.length <= 100 ? sel : "";
+    wp.hidden = false;
+    wp.style.left = Math.max(8, Math.min(x, innerWidth - wp.offsetWidth - 8)) + "px";
+    wp.style.top = Math.max(8, Math.min(y, innerHeight - wp.offsetHeight - 8)) + "px";
+    if (sel) $("#wt").oninput();
+    setTimeout(() => $("#wt").focus(), 120);
   };
+  const putWiki = () => { const t = $("#wt").value.trim(); if (!t) return; ed.chain().focus().insertContent({ type: "wikiLink", attrs: { title: t } }).run(); $("#wt").value = ""; $("#wp").hidden = true; };
+  $("#wok").onclick = putWiki;
+  $("#wt").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); putWiki(); } };
+
   const run = {
-    wiki: c => { $("#wp").hidden = !$("#wp").hidden; if (!$("#wp").hidden) setTimeout(() => $("#wt").focus(), 120); return c; },
+    h2: c => c.toggleHeading({ level: 2 }), h3: c => c.toggleHeading({ level: 3 }), bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(),
+    bullet: c => c.toggleBulletList(), ordered: c => c.toggleOrderedList(), quote: c => c.toggleBlockquote(),
     tbl: c => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
     addrow: c => c.addRowAfter(), addcol: c => c.addColumnAfter(), delrow: c => c.deleteRow(), delcol: c => c.deleteColumn(), deltbl: c => c.deleteTable(),
-    image: c => { if (uploads() >= 1) alert("올릴 수 있는 이미지는 문서당 1장이에요.\n더 넣으려면 ‘이미지 주소’ 버튼을 쓰세요."); else fi.click(); return c; },
-    imgurl: c => {
-      const u = (prompt("이미지 주소를 입력하세요 (https://로 시작)") || "").trim();
-      if (!u) return c;
-      if (!/^https:\/\//.test(u)) { alert("https://로 시작하는 주소만 쓸 수 있어요."); return c; }
-      return c.setImage({ src: u });
-    },
-    h2: c => c.toggleHeading({ level: 2 }), h3: c => c.toggleHeading({ level: 3 }), bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(),
-    bullet: c => c.toggleBulletList(), ordered: c => c.toggleOrderedList(), quote: c => c.toggleBlockquote(), undo: c => c.undo(), redo: c => c.redo(),
+    wiki: c => { const r = $("#tb [data-k=wiki]").getBoundingClientRect(); showWiki(r.left, r.bottom + 6); return c; },
     link: c => {
       const cur = ed.getAttributes("link").href || "https://";
       const u = prompt("연결할 주소를 입력하세요. 비우면 링크가 해제돼요.", cur);
@@ -358,21 +408,26 @@ async function editPage(title){
       return c.extendMarkRange("link").setLink({ href: u.trim() });
     }
   };
-  let tm;
-  $("#wt").oninput = () => { clearTimeout(tm); tm = setTimeout(async () => {
-    const q = $("#wt").value.trim().replace(/[%_,()]/g, ""); if (!q) return;
-    const { data } = await db.from("documents").select("title").eq("is_deleted", false).ilike("title", `%${q}%`).limit(8);
-    $("#wl").innerHTML = (data || []).map(r => `<option value="${esc(r.title)}">`).join("");
-  }, 200); };
-  const putWiki = () => { const t = $("#wt").value.trim(); if (!t) return; ed.chain().focus().insertContent({ type: "wikiLink", attrs: { title: t } }).run(); $("#wt").value = ""; $("#wp").hidden = true; };
-  $("#wok").onclick = putWiki;
-  $("#wt").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); putWiki(); } };
   $("#tb").onmousedown = e => e.preventDefault();
   $("#tb").onclick = e => { const b = e.target.closest("[data-k]"); if (b) run[b.dataset.k](ed.chain().focus()).run(); };
+
+  // 오른쪽 클릭 메뉴
+  const cm = $("#cm");
+  $("#ed").oncontextmenu = e => {
+    e.preventDefault();
+    cm.hidden = false;
+    cm.style.left = Math.max(8, Math.min(e.clientX, innerWidth - cm.offsetWidth - 8)) + "px";
+    cm.style.top = Math.max(8, Math.min(e.clientY, innerHeight - cm.offsetHeight - 8)) + "px";
+    cm.dataset.x = e.clientX; cm.dataset.y = e.clientY;
+  };
+  cm.onmousedown = e => e.preventDefault();
+  cm.onclick = e => { const b = e.target.closest("[data-c]"); if (!b) return; cm.hidden = true; if (b.dataset.c === "link") run.link(ed.chain().focus()).run(); else showWiki(+cm.dataset.x, +cm.dataset.y); };
+  document.onmousedown = e => { const c = $("#cm"), w = $("#wp"); if (c && !e.target.closest("#cm")) c.hidden = true; if (w && !e.target.closest("#wp")) w.hidden = true; };
+  document.onkeydown = e => { if (e.key === "Escape") { const c = $("#cm"), w = $("#wp"); if (c) c.hidden = true; if (w) w.hidden = true; } };
+
   $("#save").onclick = async () => {
     const btn = $("#save"), msg = $("#msg"); btn.disabled = true; msg.textContent = "저장 중…";
     try {
-      if (uploads() > 1) throw new Error("올린 이미지는 문서당 1장만 넣을 수 있어요. 나머지는 ‘이미지 주소’로 넣어 주세요.");
       const cat = $("#cat").value, sum = $("#sum").value.trim() || null, uid = session.user.id;
       let docId = d?.id;
       if (d) {
@@ -383,7 +438,7 @@ async function editPage(title){
         if (error) throw error.code === "23505" ? new Error("같은 제목의 문서가 이미 있어요.") : error;
         docId = nd.id;
       }
-      const { data: rev, error: e2 } = await db.from("revisions").insert({ document_id: docId, content: ed.getJSON(), summary: sum, author_id: uid }).select("id").single();
+      const { data: rev, error: e2 } = await db.from("revisions").insert({ document_id: docId, content: docJson(), summary: sum, author_id: uid }).select("id").single();
       if (e2) throw e2;
       const { error: e3 } = await db.from("documents").update({ current_revision_id: rev.id, category: cat, updated_by: uid, updated_at: new Date().toISOString() }).eq("id", docId);
       if (e3) throw e3;
@@ -416,7 +471,7 @@ db.auth.onAuthStateChange((_e, s) => {
 });
 </script>
 <script type="module">
-import { Editor, Node as TNode, nodeInputRule } from "https://esm.sh/@tiptap/core@2.10.4";
+import { Editor, Node as TNode } from "https://esm.sh/@tiptap/core@2.10.4";
 import StarterKit from "https://esm.sh/@tiptap/starter-kit@2.10.4";
 import Image from "https://esm.sh/@tiptap/extension-image@2.10.4";
 import Link from "https://esm.sh/@tiptap/extension-link@2.10.4";
@@ -428,14 +483,24 @@ const WikiLink = TNode.create({
   name: "wikiLink", group: "inline", inline: true, atom: true, selectable: true,
   addAttributes() { return { title: { default: "" } }; },
   parseHTML() { return [{ tag: "a[data-wiki]", getAttrs: el => ({ title: el.getAttribute("data-wiki") }) }]; },
-  renderHTML({ node }) { return ["a", { "data-wiki": node.attrs.title, class: "wl" }, node.attrs.title]; },
-  addInputRules() { return [nodeInputRule({ find: /\[\[([^\[\]|]{1,100})\]\]$/, type: this.type, getAttributes: m => ({ title: m[1].trim() }) })]; }
+  renderHTML({ node }) { return ["a", { "data-wiki": node.attrs.title, class: "wl" }, node.attrs.title]; }
 });
+// 본문에 [[문서 제목]]을 입력하면 문서 링크로 바꿔요 (한글 입력 중에도 동작)
+function convertWikiSyntax(editor) {
+  const { $from, empty } = editor.state.selection;
+  if (!empty || !$from.parent.isTextblock || editor.view.composing) return;
+  const txt = $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc");
+  const m = txt.match(/\[\[([^\[\]\ufffc]{1,100})\]\]$/);
+  if (!m || !m[1].trim()) return;
+  const to = $from.pos, from = to - m[0].length;
+  editor.chain().deleteRange({ from, to }).insertContentAt(from, { type: "wikiLink", attrs: { title: m[1].trim() } }).run();
+}
 window.createEditor = (element, content, onChange) => new Editor({
   element, content,
   extensions: [StarterKit.configure({ heading: { levels: [2, 3] } }), Image.configure({ inline: false }), Link.configure({ openOnClick: false, protocols: ["http", "https"] }),
     Table.configure({ resizable: false }), TableRow, TableHeader, TableCell, WikiLink],
   onTransaction: onChange,
+  onUpdate: ({ editor }) => convertWikiSyntax(editor),
   editorProps: { attributes: { "aria-label": "문서 내용" } }
 });
 </script>
