@@ -44,6 +44,13 @@ article img,#ed img{max-width:100%;max-height:480px;border-radius:4px;display:bl
 .ProseMirror-selectednode{outline:2px solid var(--brand)}
 .note{background:var(--soft);border-left:4px solid var(--brand);padding:8px 14px;margin:12px 0}
 li .acts{white-space:nowrap}
+.tw{overflow-x:auto;margin:12px 0}
+article table,#ed table{border-collapse:collapse;width:100%}
+article th,article td,#ed th,#ed td{border:1px solid var(--line);padding:6px 10px;vertical-align:top;min-width:60px;text-align:left}
+article th,#ed th{background:var(--soft)}
+article td p,article th p,#ed td p,#ed th p{margin:0}
+#ed .selectedCell{background:rgba(31,95,139,.18)}
+.wl{color:var(--brand);border-bottom:1px solid var(--brand)}
 #auth .menu a{display:block;padding:8px 12px;color:var(--ink);border-radius:4px}
 #auth .menu a:hover{background:var(--soft);text-decoration:none}
 a.btn,button.primary{display:inline-block;font:inherit;padding:5px 12px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink)}
@@ -80,7 +87,7 @@ const app = $("#app");
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const IMG_BASE = "https://esudmgnymlnrtngthqov.supabase.co/storage/v1/object/public/wiki-images/";
 const fmt = t => new Date(t).toLocaleString("ko-KR");
-let myRole = "member";
+let myRole = "member", EXIST = new Set();
 const isStaff = () => myRole === "staff" || myRole === "admin";
 let session = null, member = null, verifyError = "";
 
@@ -111,11 +118,31 @@ function renderNode(n, toc){
     case "listItem": return `<li>${kids()}</li>`;
     case "blockquote": return `<blockquote>${kids()}</blockquote>`;
     case "hardBreak": return "<br>";
+    case "wikiLink": { const t = n.attrs?.title || ""; return `<a href="#/w/${encodeURIComponent(t)}"${EXIST.has(t) ? "" : ' class="red"'}>${esc(t)}</a>`; }
+    case "table": return `<div class="tw"><table>${kids()}</table></div>`;
+    case "tableRow": return `<tr>${kids()}</tr>`;
+    case "tableHeader": return `<th>${kids()}</th>`;
+    case "tableCell": return `<td>${kids()}</td>`;
     case "image": { const u = n.attrs?.src || ""; return /^https:\/\//.test(u) ? `<img src="${esc(u)}" alt="${esc(n.attrs?.alt)}" loading="lazy" referrerpolicy="no-referrer">` : ""; }
     default: return kids();
   }
 }
 
+function wikiTitles(n, out = new Set()){
+  if (n.type === "wikiLink" && n.attrs?.title) out.add(n.attrs.title);
+  (n.content || []).forEach(c => wikiTitles(c, out)); return out;
+}
+async function prepLinks(content){
+  const t = [...wikiTitles(content)]; EXIST = new Set();
+  if (!t.length) return;
+  const { data } = await db.from("documents").select("title").eq("is_deleted", false).in("title", t);
+  EXIST = new Set((data || []).map(r => r.title));
+}
+async function syncLinks(docId, content){
+  const t = [...wikiTitles(content)];
+  await db.from("links").delete().eq("from_doc_id", docId);
+  if (t.length) await db.from("links").insert(t.map(x => ({ from_doc_id: docId, to_title: x })));
+}
 // ---- 화면들 ----
 function renderAuth(){
   const el = $("#auth");
@@ -164,13 +191,17 @@ async function docPage(title){
   let body = "", toc = [];
   if (d.current_revision_id) {
     const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle();
-    if (r) body = renderNode(r.content, toc);
+    if (r) { await prepLinks(r.content); body = renderNode(r.content, toc); }
   }
+  const { data: bl } = await db.from("links").select("doc:documents(title,is_deleted)").eq("to_title", d.title);
+  const backs = [...new Set((bl || []).map(x => x.doc).filter(x => x && !x.is_deleted).map(x => x.title))];
+  const backHtml = backs.length ? `<h3>이 문서를 링크한 문서</h3><ul>${backs.map(t => `<li><a href="#/w/${encodeURIComponent(t)}">${esc(t)}</a></li>`).join("")}</ul>` : "";
   const tocHtml = toc.length ? `<aside class="toc"><b>목차</b>${toc.map(t => `<a class="l${t.lv}" href="#" data-t="${t.id}">${esc(t.text)}</a>`).join("")}</aside>` : "";
   app.innerHTML = `<main><article>
     <h1>${esc(d.title)}</h1>
     <div class="tabs"><a class="btn" href="#/edit/${encodeURIComponent(d.title)}">편집</a><a class="btn" href="#/history/${encodeURIComponent(d.title)}">역사</a><span class="sub" style="align-self:center">${esc(d.category)}</span></div>
     ${body || `<p class="sub">내용이 비어 있어요.</p>`}
+    ${backHtml}
     <div class="meta">최초 작성 ${esc(d.creator?.nickname || "알 수 없음")} · 최근 수정 ${esc(d.updater?.nickname || "알 수 없음")} (${new Date(d.updated_at).toLocaleString("ko-KR")})</div>
   </article>${tocHtml}</main>`;
   app.querySelectorAll("[data-t]").forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.t)?.scrollIntoView({ behavior: "smooth" }); });
@@ -225,6 +256,7 @@ async function restoreRev(id){
   if (error) throw error;
   const { error: e2 } = await db.from("documents").update({ current_revision_id: nr.id, updated_by: uid, updated_at: new Date().toISOString() }).eq("id", r.document_id);
   if (e2) throw e2;
+  await syncLinks(r.document_id, r.content);
   return true;
 }
 async function historyPage(title){
@@ -248,6 +280,7 @@ async function historyPage(title){
 async function revPage(id){
   const { data: r, error } = await db.from("revisions").select("id,content,summary,created_at,document_id,author:profiles!revisions_author_id_fkey(nickname),doc:documents(title,current_revision_id)").eq("id", id).maybeSingle();
   if (error || !r) { app.innerHTML = `<main class="one"><div>이 버전을 찾을 수 없어요.</div></main>`; return; }
+  await prepLinks(r.content);
   const t = encodeURIComponent(r.doc.title), cur = r.id === r.doc.current_revision_id;
   app.innerHTML = `<main class="one"><article><h1>${esc(r.doc.title)}</h1>
     <div class="note">${cur ? "현재 버전" : "이전 버전"} · ${fmt(r.created_at)} · ${esc(r.author?.nickname || "알 수 없음")}${r.summary ? " · " + esc(r.summary) : ""}</div>
@@ -258,14 +291,14 @@ async function revPage(id){
 }
 async function adminPage(){
   if (myRole !== "admin") { app.innerHTML = `<main class="one"><div>최고 관리자만 볼 수 있어요.</div></main>`; return; }
-  const { data, error } = await db.from("profiles").select("id,nickname,role,is_member").order("nickname");
+  const { data, error } = await db.from("profiles").select("id,nickname,role,is_member").eq("is_member", true).order("nickname");
   if (error) { app.innerHTML = `<main class="one"><div>불러오지 못했어요: ${esc(error.message)}</div></main>`; return; }
   const rank = { admin: 0, staff: 1, member: 2 }, label = { admin: "최고 관리자", staff: "운영진", member: "멤버" };
   const rows = data.sort((a, b) => rank[a.role] - rank[b.role]);
   app.innerHTML = `<main class="one"><div><h1>운영진 관리</h1>
     <p class="sub">운영진은 문서 삭제, 이전 버전 복구, 이력 삭제를 할 수 있어요.</p>
     <ul class="list">${rows.map(p => `<li><span>${esc(p.nickname)} <span class="sub">${label[p.role] || p.role}${p.is_member ? "" : " · 접근 안 됨"}</span></span><span class="acts">${p.id === session.user.id || p.role === "admin" ? "" : `<button data-id="${p.id}" data-do="${p.role === "staff" ? "member" : "staff"}">${p.role === "staff" ? "운영진 해제" : "운영진 지정"}</button>${p.is_member ? ` <button data-id="${p.id}" data-off="1">접근 해제</button>` : ""}`}</span></li>`).join("")}</ul>
-    <p class="sub">‘접근 해제’는 서버를 나간 사람을 막을 때 써요. 아직 서버에 있는 사람은 다시 로그인하면 자동으로 복구돼요.</p></div></main>`;
+    <p class="sub">‘접근 해제’는 서버를 나간 사람을 정리할 때 써요. 해제하면 이 목록에서 사라지고, 아직 서버에 있는 사람은 다시 로그인하면 돌아와요.</p></div></main>`;
   app.querySelectorAll("button[data-id]").forEach(b => b.onclick = async () => {
     if (b.dataset.off && !confirm("이 사람의 접근을 해제할까요?")) return;
     const { error: e } = await db.from("profiles").update(b.dataset.off ? { is_member: false } : { role: b.dataset.do }).eq("id", b.dataset.id);
@@ -273,7 +306,7 @@ async function adminPage(){
   });
 }
 const CATS = ["인물","별명","사건 및 일화","유행어 및 밈","동아리 역사","장소","프로젝트","기타"];
-const TB = [["h2","소제목","제목"],["h3","작은 제목","소제목"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["image","이미지 올리기 (문서당 1장)","이미지"],["imgurl","이미지 주소로 넣기","이미지 주소"],["undo","되돌리기","↶"],["redo","다시 실행","↷"]];
+const TB = [["h2","소제목","제목"],["h3","작은 제목","소제목"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["image","이미지 올리기 (문서당 1장)","이미지"],["imgurl","이미지 주소로 넣기","이미지 주소"],["wiki","다른 문서로 연결","문서 링크"],["tbl","표 넣기","표"],["addrow","아래에 행 추가","행 +",1],["addcol","오른쪽에 열 추가","열 +",1],["delrow","현재 행 삭제","행 −",1],["delcol","현재 열 삭제","열 −",1],["deltbl","표 삭제","표 삭제",1],["undo","되돌리기","↶"],["redo","다시 실행","↷"]];
 async function waitEditor(){ for (let i = 0; i < 100 && !window.createEditor; i++) await new Promise(r => setTimeout(r, 100)); if (!window.createEditor) throw new Error("편집기를 불러오지 못했어요. 새로고침해 주세요."); }
 async function editPage(title){
   const { data: d } = await db.from("documents").select("id,title,category,current_revision_id").eq("title", title).eq("is_deleted", false).maybeSingle();
@@ -284,13 +317,15 @@ async function editPage(title){
   app.innerHTML = `<main class="one"><div>
     <h1>${esc(title)} <span class="sub">${d ? "편집" : "새 문서"}</span></h1>
     <p><label class="sub">분류 <select id="cat">${CATS.map(c => `<option${(d?.category || "기타") === c ? " selected" : ""}>${c}</option>`).join("")}</select></label></p>
-    <div class="tb" id="tb">${TB.map(([k, t, l]) => `<button type="button" data-k="${k}" title="${t}" aria-label="${t}">${l}</button>`).join("")}</div>
+    <div class="note" id="wp" hidden><input type="text" id="wt" list="wl" placeholder="연결할 문서 제목" style="width:60%" autocomplete="off"><datalist id="wl"></datalist> <button type="button" id="wok">넣기</button> <span class="sub">본문에서 [[문서 제목]]을 직접 입력해도 돼요.</span></div>
+    <div class="tb" id="tb">${TB.map(([k, t, l, tt]) => `<button type="button" data-k="${k}" ${tt ? 'data-t="1" hidden' : ""} title="${t}" aria-label="${t}">${l}</button>`).join("")}</div>
     <div id="ed"></div>
     <p><input type="text" id="sum" maxlength="100" placeholder="수정 요약 (선택)" style="width:100%"></p>
     <p><button class="primary" id="save">저장</button> <a class="btn" href="${back}">취소</a> <span class="sub" id="msg"></span></p></div></main>`;
   const mark = () => app.querySelectorAll("#tb [data-k]").forEach(b => {
     const k = b.dataset.k, a = { h2: ["heading", { level: 2 }], h3: ["heading", { level: 3 }], bold: ["bold"], italic: ["italic"], strike: ["strike"], bullet: ["bulletList"], ordered: ["orderedList"], quote: ["blockquote"], link: ["link"] }[k];
     b.classList.toggle("on", !!a && ed.isActive(...a));
+    if (b.dataset.t) b.hidden = !ed.isActive("table");
   });
   const ed = window.createEditor($("#ed"), content, mark);
   const uploads = () => { let n = 0; ed.state.doc.descendants(nd => { if (nd.type.name === "image" && (nd.attrs.src || "").startsWith(IMG_BASE)) n++; }); return n; };
@@ -302,6 +337,9 @@ async function editPage(title){
     catch (e) { $("#msg").textContent = "이미지를 올리지 못했어요: " + (e.message || e); }
   };
   const run = {
+    wiki: c => { $("#wp").hidden = !$("#wp").hidden; if (!$("#wp").hidden) setTimeout(() => $("#wt").focus(), 120); return c; },
+    tbl: c => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+    addrow: c => c.addRowAfter(), addcol: c => c.addColumnAfter(), delrow: c => c.deleteRow(), delcol: c => c.deleteColumn(), deltbl: c => c.deleteTable(),
     image: c => { if (uploads() >= 1) alert("올릴 수 있는 이미지는 문서당 1장이에요.\n더 넣으려면 ‘이미지 주소’ 버튼을 쓰세요."); else fi.click(); return c; },
     imgurl: c => {
       const u = (prompt("이미지 주소를 입력하세요 (https://로 시작)") || "").trim();
@@ -320,6 +358,15 @@ async function editPage(title){
       return c.extendMarkRange("link").setLink({ href: u.trim() });
     }
   };
+  let tm;
+  $("#wt").oninput = () => { clearTimeout(tm); tm = setTimeout(async () => {
+    const q = $("#wt").value.trim().replace(/[%_,()]/g, ""); if (!q) return;
+    const { data } = await db.from("documents").select("title").eq("is_deleted", false).ilike("title", `%${q}%`).limit(8);
+    $("#wl").innerHTML = (data || []).map(r => `<option value="${esc(r.title)}">`).join("");
+  }, 200); };
+  const putWiki = () => { const t = $("#wt").value.trim(); if (!t) return; ed.chain().focus().insertContent({ type: "wikiLink", attrs: { title: t } }).run(); $("#wt").value = ""; $("#wp").hidden = true; };
+  $("#wok").onclick = putWiki;
+  $("#wt").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); putWiki(); } };
   $("#tb").onmousedown = e => e.preventDefault();
   $("#tb").onclick = e => { const b = e.target.closest("[data-k]"); if (b) run[b.dataset.k](ed.chain().focus()).run(); };
   $("#save").onclick = async () => {
@@ -340,6 +387,7 @@ async function editPage(title){
       if (e2) throw e2;
       const { error: e3 } = await db.from("documents").update({ current_revision_id: rev.id, category: cat, updated_by: uid, updated_at: new Date().toISOString() }).eq("id", docId);
       if (e3) throw e3;
+      await syncLinks(docId, ed.getJSON());
       ed.destroy(); location.hash = back;
     } catch (e) { msg.textContent = "저장하지 못했어요: " + (e.message || e); btn.disabled = false; }
   };
@@ -368,13 +416,25 @@ db.auth.onAuthStateChange((_e, s) => {
 });
 </script>
 <script type="module">
-import { Editor } from "https://esm.sh/@tiptap/core@2.10.4";
+import { Editor, Node as TNode, nodeInputRule } from "https://esm.sh/@tiptap/core@2.10.4";
 import StarterKit from "https://esm.sh/@tiptap/starter-kit@2.10.4";
 import Image from "https://esm.sh/@tiptap/extension-image@2.10.4";
 import Link from "https://esm.sh/@tiptap/extension-link@2.10.4";
+import Table from "https://esm.sh/@tiptap/extension-table@2.10.4";
+import TableRow from "https://esm.sh/@tiptap/extension-table-row@2.10.4";
+import TableHeader from "https://esm.sh/@tiptap/extension-table-header@2.10.4";
+import TableCell from "https://esm.sh/@tiptap/extension-table-cell@2.10.4";
+const WikiLink = TNode.create({
+  name: "wikiLink", group: "inline", inline: true, atom: true, selectable: true,
+  addAttributes() { return { title: { default: "" } }; },
+  parseHTML() { return [{ tag: "a[data-wiki]", getAttrs: el => ({ title: el.getAttribute("data-wiki") }) }]; },
+  renderHTML({ node }) { return ["a", { "data-wiki": node.attrs.title, class: "wl" }, node.attrs.title]; },
+  addInputRules() { return [nodeInputRule({ find: /\[\[([^\[\]|]{1,100})\]\]$/, type: this.type, getAttributes: m => ({ title: m[1].trim() }) })]; }
+});
 window.createEditor = (element, content, onChange) => new Editor({
   element, content,
-  extensions: [StarterKit.configure({ heading: { levels: [2, 3] } }), Image.configure({ inline: false }), Link.configure({ openOnClick: false, protocols: ["http", "https"] })],
+  extensions: [StarterKit.configure({ heading: { levels: [2, 3] } }), Image.configure({ inline: false }), Link.configure({ openOnClick: false, protocols: ["http", "https"] }),
+    Table.configure({ resizable: false }), TableRow, TableHeader, TableCell, WikiLink],
   onTransaction: onChange,
   editorProps: { attributes: { "aria-label": "문서 내용" } }
 });
