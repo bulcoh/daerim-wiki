@@ -40,6 +40,16 @@ blockquote{margin:12px 0;padding:6px 14px;border-left:4px solid var(--line);back
 .meta{color:var(--sub);font-size:13px;border-top:1px solid var(--line);margin-top:36px;padding-top:10px}
 ul.list{list-style:none;padding:0}ul.list li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
 .sub{color:var(--sub);font-size:13px}
+a.btn,button.primary{display:inline-block;font:inherit;padding:5px 12px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink)}
+a.btn:hover{text-decoration:none;background:var(--line)}
+a.btn.primary,button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.tb{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:var(--soft)}
+.tb button{min-width:34px;padding:4px 9px}
+.tb button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+#ed .ProseMirror{min-height:320px;padding:12px 16px;border:1px solid var(--line);border-radius:0 0 6px 6px}
+#ed .ProseMirror:focus{outline:2px solid var(--brand);outline-offset:-1px}
+#ed .ProseMirror p{margin:.6em 0}
+input[type=text],select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
 .center{text-align:center;padding:60px 0}
 @media(max-width:760px){main{grid-template-columns:1fr}.toc{position:static;order:-1}}
 </style>
@@ -49,6 +59,7 @@ ul.list{list-style:none;padding:0}ul.list li{padding:8px 0;border-bottom:1px sol
   <a class="logo" href="#/">대림위키</a>
   <form id="sf"><input id="q" type="search" placeholder="문서 검색" autocomplete="off"></form>
   <a href="#/recent">최근 수정</a>
+  <a href="#" id="nd">새 문서</a>
   <span id="auth"></span>
 </header>
 <div id="app"></div>
@@ -125,7 +136,7 @@ async function recentPage(limit, title){
 }
 async function searchPage(q){
   const { data, error } = await db.from("documents").select("title,category,updated_at").eq("is_deleted", false).ilike("title", `%${q.replace(/[%_]/g, "")}%`).limit(50);
-  app.innerHTML = `<main class="one"><div><h1>“${esc(q)}” 검색 결과</h1>${error ? esc(error.message) : listHtml(data)}</div></main>`;
+  app.innerHTML = `<main class="one"><div><h1>“${esc(q)}” 검색 결과</h1>${error ? esc(error.message) : listHtml(data)}<p class="sub">찾는 문서가 없나요? <a href="#/w/${encodeURIComponent(q)}">“${esc(q)}” 문서 만들기</a></p></div></main>`;
 }
 async function randomPage(){
   const { data } = await db.from("documents").select("title").eq("is_deleted", false).limit(200);
@@ -137,7 +148,7 @@ async function docPage(title){
     .select("*, creator:profiles!documents_created_by_fkey(nickname), updater:profiles!documents_updated_by_fkey(nickname)")
     .eq("title", title).eq("is_deleted", false).maybeSingle();
   if (error) { app.innerHTML = `<main class="one"><div>불러오지 못했어요: ${esc(error.message)}</div></main>`; return; }
-  if (!d) { app.innerHTML = `<main class="one"><div><h1>${esc(title)}</h1><p>이 문서는 아직 없어요.</p><div class="tabs"><button disabled title="다음 단계에서 열려요">문서 만들기</button></div></div></main>`; return; }
+  if (!d) { app.innerHTML = `<main class="one"><div><h1>${esc(title)}</h1><p>이 문서는 아직 없어요.</p><div class="tabs"><a class="btn primary" href="#/edit/${encodeURIComponent(title)}">문서 만들기</a></div></div></main>`; return; }
   let body = "", toc = [];
   if (d.current_revision_id) {
     const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle();
@@ -146,7 +157,7 @@ async function docPage(title){
   const tocHtml = toc.length ? `<aside class="toc"><b>목차</b>${toc.map(t => `<a class="l${t.lv}" href="#" data-t="${t.id}">${esc(t.text)}</a>`).join("")}</aside>` : "";
   app.innerHTML = `<main><article>
     <h1>${esc(d.title)}</h1>
-    <div class="tabs"><button disabled title="다음 단계에서 열려요">편집</button><button disabled title="다음 단계에서 열려요">역사</button><span class="sub" style="align-self:center">${esc(d.category)}</span></div>
+    <div class="tabs"><a class="btn" href="#/edit/${encodeURIComponent(d.title)}">편집</a><button disabled title="다음 단계에서 열려요">역사</button><span class="sub" style="align-self:center">${esc(d.category)}</span></div>
     ${body || `<p class="sub">내용이 비어 있어요.</p>`}
     <div class="meta">최초 작성 ${esc(d.creator?.nickname || "알 수 없음")} · 최근 수정 ${esc(d.updater?.nickname || "알 수 없음")} (${new Date(d.updated_at).toLocaleString("ko-KR")})</div>
   </article>${tocHtml}</main>`;
@@ -179,17 +190,75 @@ async function boot(s){
     member = ok; route();
   } finally { busy = false; }
 }
+const CATS = ["인물","별명","사건 및 일화","유행어 및 밈","동아리 역사","장소","프로젝트","기타"];
+const TB = [["h2","소제목","제목"],["h3","작은 제목","소제목"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["undo","되돌리기","↶"],["redo","다시 실행","↷"]];
+async function waitEditor(){ for (let i = 0; i < 100 && !window.createEditor; i++) await new Promise(r => setTimeout(r, 100)); if (!window.createEditor) throw new Error("편집기를 불러오지 못했어요. 새로고침해 주세요."); }
+async function editPage(title){
+  const { data: d } = await db.from("documents").select("id,title,category,current_revision_id").eq("title", title).eq("is_deleted", false).maybeSingle();
+  let content = { type: "doc", content: [{ type: "paragraph" }] };
+  if (d?.current_revision_id) { const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle(); if (r) content = r.content; }
+  try { await waitEditor(); } catch (e) { app.innerHTML = `<main class="one"><div>${esc(e.message)}</div></main>`; return; }
+  const back = "#/w/" + encodeURIComponent(title);
+  app.innerHTML = `<main class="one"><div>
+    <h1>${esc(title)} <span class="sub">${d ? "편집" : "새 문서"}</span></h1>
+    <p><label class="sub">분류 <select id="cat">${CATS.map(c => `<option${(d?.category || "기타") === c ? " selected" : ""}>${c}</option>`).join("")}</select></label></p>
+    <div class="tb" id="tb">${TB.map(([k, t, l]) => `<button type="button" data-k="${k}" title="${t}" aria-label="${t}">${l}</button>`).join("")}</div>
+    <div id="ed"></div>
+    <p><input type="text" id="sum" maxlength="100" placeholder="수정 요약 (선택)" style="width:100%"></p>
+    <p><button class="primary" id="save">저장</button> <a class="btn" href="${back}">취소</a> <span class="sub" id="msg"></span></p></div></main>`;
+  const mark = () => app.querySelectorAll("#tb [data-k]").forEach(b => {
+    const k = b.dataset.k, a = { h2: ["heading", { level: 2 }], h3: ["heading", { level: 3 }], bold: ["bold"], italic: ["italic"], strike: ["strike"], bullet: ["bulletList"], ordered: ["orderedList"], quote: ["blockquote"], link: ["link"] }[k];
+    b.classList.toggle("on", !!a && ed.isActive(...a));
+  });
+  const ed = window.createEditor($("#ed"), content, mark);
+  const run = {
+    h2: c => c.toggleHeading({ level: 2 }), h3: c => c.toggleHeading({ level: 3 }), bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(),
+    bullet: c => c.toggleBulletList(), ordered: c => c.toggleOrderedList(), quote: c => c.toggleBlockquote(), undo: c => c.undo(), redo: c => c.redo(),
+    link: c => {
+      const cur = ed.getAttributes("link").href || "https://";
+      const u = prompt("연결할 주소를 입력하세요. 비우면 링크가 해제돼요.", cur);
+      if (u === null) return c;
+      if (!u.trim()) return c.extendMarkRange("link").unsetLink();
+      if (!/^https?:\/\//.test(u.trim())) { alert("주소는 http:// 또는 https://로 시작해야 해요."); return c; }
+      return c.extendMarkRange("link").setLink({ href: u.trim() });
+    }
+  };
+  $("#tb").onmousedown = e => e.preventDefault();
+  $("#tb").onclick = e => { const b = e.target.closest("[data-k]"); if (b) run[b.dataset.k](ed.chain().focus()).run(); };
+  $("#save").onclick = async () => {
+    const btn = $("#save"), msg = $("#msg"); btn.disabled = true; msg.textContent = "저장 중…";
+    try {
+      const cat = $("#cat").value, sum = $("#sum").value.trim() || null, uid = session.user.id;
+      let docId = d?.id;
+      if (d) {
+        const { data: cur } = await db.from("documents").select("current_revision_id").eq("id", d.id).single();
+        if (cur.current_revision_id !== d.current_revision_id && !confirm("편집하는 동안 다른 사람이 이 문서를 수정했어요.\n그래도 내 내용으로 저장할까요?")) throw new Error("저장을 취소했어요.");
+      } else {
+        const { data: nd, error } = await db.from("documents").insert({ title, category: cat, created_by: uid, updated_by: uid }).select("id").single();
+        if (error) throw error.code === "23505" ? new Error("같은 제목의 문서가 이미 있어요.") : error;
+        docId = nd.id;
+      }
+      const { data: rev, error: e2 } = await db.from("revisions").insert({ document_id: docId, content: ed.getJSON(), summary: sum, author_id: uid }).select("id").single();
+      if (e2) throw e2;
+      const { error: e3 } = await db.from("documents").update({ current_revision_id: rev.id, category: cat, updated_by: uid, updated_at: new Date().toISOString() }).eq("id", docId);
+      if (e3) throw e3;
+      ed.destroy(); location.hash = back;
+    } catch (e) { msg.textContent = "저장하지 못했어요: " + (e.message || e); btn.disabled = false; }
+  };
+}
 async function route(){
   if (!session) return loginPage();
   if (member === null) return;
   if (!member) return blockedPage();
   const h = decodeURIComponent(location.hash.slice(1)) || "/";
+  if (h.startsWith("/edit/")) return editPage(h.slice(6));
   if (h.startsWith("/w/")) return docPage(h.slice(3));
   if (h.startsWith("/search/")) return searchPage(h.slice(8));
   if (h === "/recent") return recentPage(50, "최근 수정된 문서");
   if (h === "/random") return randomPage();
   return recentPage(10, "대림위키에 오신 걸 환영해요");
 }
+$("#nd").onclick = e => { e.preventDefault(); const t = (prompt("새 문서 제목을 입력하세요") || "").trim(); if (t) location.hash = "#/w/" + encodeURIComponent(t); };
 $("#sf").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim(); if (q) location.hash = "#/search/" + encodeURIComponent(q); };
 window.addEventListener("hashchange", route);
 db.auth.onAuthStateChange((_e, s) => {
@@ -197,136 +266,16 @@ db.auth.onAuthStateChange((_e, s) => {
   if (location.search.includes("code=")) history.replaceState(null, "", location.pathname + location.hash);
 });
 </script>
-<script>
-const SUPABASE_URL = "https://esudmgnymlnrtngthqov.supabase.co";
-const SUPABASE_KEY = "sb_publishable_3pmk9kKlhQ13GJ4HYIPrLA_XHIREQzu";
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "pkce" } });
-const $ = s => document.querySelector(s);
-const app = $("#app");
-const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let session = null, member = null, verifyError = "";
-
-// ---- 본문 렌더링 (편집기에서 저장한 내용을 화면에 그림) ----
-function renderText(n){
-  let h = esc(n.text);
-  for (const m of n.marks || []) {
-    if (m.type === "bold") h = `<strong>${h}</strong>`;
-    if (m.type === "italic") h = `<em>${h}</em>`;
-    if (m.type === "strike") h = `<s>${h}</s>`;
-    if (m.type === "link" && /^https?:\/\//.test(m.attrs?.href || "")) h = `<a href="${esc(m.attrs.href)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
-  }
-  return h;
-}
-function renderNode(n, toc){
-  const kids = () => (n.content || []).map(c => renderNode(c, toc)).join("");
-  switch (n.type) {
-    case "doc": return kids();
-    case "text": return renderText(n);
-    case "paragraph": return `<p>${kids()}</p>`;
-    case "heading": {
-      const lv = Math.min(Math.max(n.attrs?.level || 2, 2), 3), id = "h" + toc.length;
-      toc.push({ id, lv, text: (n.content || []).map(c => c.text || "").join("") });
-      return `<h${lv} id="${id}">${kids()}</h${lv}>`;
-    }
-    case "bulletList": return `<ul>${kids()}</ul>`;
-    case "orderedList": return `<ol>${kids()}</ol>`;
-    case "listItem": return `<li>${kids()}</li>`;
-    case "blockquote": return `<blockquote>${kids()}</blockquote>`;
-    case "hardBreak": return "<br>";
-    default: return kids();
-  }
-}
-
-// ---- 화면들 ----
-function renderAuth(){
-  const el = $("#auth");
-  if (!session) { el.innerHTML = `<button id="login">디스코드로 로그인</button>`; $("#login").onclick = login; }
-  else {
-    const m = session.user.user_metadata || {};
-    el.innerHTML = `${esc(m.custom_claims?.global_name || m.full_name || "멤버")} <button id="logout">로그아웃</button>`;
-    $("#logout").onclick = () => db.auth.signOut();
-  }
-}
-function login(){ db.auth.signInWithOAuth({ provider: "discord", options: { scopes: "guilds", redirectTo: location.origin + location.pathname } }); }
-
-function loginPage(){
-  app.innerHTML = `<div class="center"><h1 style="border:0">대림위키</h1><p>대림동 멤버만 볼 수 있는 위키예요.</p><button id="l2">디스코드로 로그인</button></div>`;
-  $("#l2").onclick = login;
-}
-function listHtml(rows){
-  if (!rows.length) return `<p class="sub">아직 문서가 없어요.</p>`;
-  return `<ul class="list">` + rows.map(d => `<li><a href="#/w/${encodeURIComponent(d.title)}">${esc(d.title)}</a><span class="sub">${esc(d.category)} · ${new Date(d.updated_at).toLocaleDateString("ko-KR")}</span></li>`).join("") + `</ul>`;
-}
-async function recentPage(limit, title){
-  const { data, error } = await db.from("documents").select("title,category,updated_at").eq("is_deleted", false).order("updated_at", { ascending: false }).limit(limit);
-  app.innerHTML = `<main class="one"><div><h1>${title}</h1>${error ? `<p>불러오지 못했어요: ${esc(error.message)}</p>` : listHtml(data)}</div></main>`;
-}
-async function searchPage(q){
-  const { data, error } = await db.from("documents").select("title,category,updated_at").eq("is_deleted", false).ilike("title", `%${q.replace(/[%_]/g, "")}%`).limit(50);
-  app.innerHTML = `<main class="one"><div><h1>“${esc(q)}” 검색 결과</h1>${error ? esc(error.message) : listHtml(data)}</div></main>`;
-}
-async function randomPage(){
-  const { data } = await db.from("documents").select("title").eq("is_deleted", false).limit(200);
-  if (!data?.length) { location.hash = "#/"; return; }
-  location.hash = "#/w/" + encodeURIComponent(data[Math.floor(Math.random() * data.length)].title);
-}
-async function docPage(title){
-  const { data: d, error } = await db.from("documents")
-    .select("*, creator:profiles!documents_created_by_fkey(nickname), updater:profiles!documents_updated_by_fkey(nickname)")
-    .eq("title", title).eq("is_deleted", false).maybeSingle();
-  if (error) { app.innerHTML = `<main class="one"><div>불러오지 못했어요: ${esc(error.message)}</div></main>`; return; }
-  if (!d) { app.innerHTML = `<main class="one"><div><h1>${esc(title)}</h1><p>이 문서는 아직 없어요.</p><div class="tabs"><button disabled title="다음 단계에서 열려요">문서 만들기</button></div></div></main>`; return; }
-  let body = "", toc = [];
-  if (d.current_revision_id) {
-    const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle();
-    if (r) body = renderNode(r.content, toc);
-  }
-  const tocHtml = toc.length ? `<aside class="toc"><b>목차</b>${toc.map(t => `<a class="l${t.lv}" href="#" data-t="${t.id}">${esc(t.text)}</a>`).join("")}</aside>` : "";
-  app.innerHTML = `<main><article>
-    <h1>${esc(d.title)}</h1>
-    <div class="tabs"><button disabled title="다음 단계에서 열려요">편집</button><button disabled title="다음 단계에서 열려요">역사</button><span class="sub" style="align-self:center">${esc(d.category)}</span></div>
-    ${body || `<p class="sub">내용이 비어 있어요.</p>`}
-    <div class="meta">최초 작성 ${esc(d.creator?.nickname || "알 수 없음")} · 최근 수정 ${esc(d.updater?.nickname || "알 수 없음")} (${new Date(d.updated_at).toLocaleString("ko-KR")})</div>
-  </article>${tocHtml}</main>`;
-  app.querySelectorAll("[data-t]").forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.t)?.scrollIntoView({ behavior: "smooth" }); });
-}
-
-function blockedPage(){
-  app.innerHTML = `<div class="center"><h1 style="border:0">대림동 멤버 전용이에요</h1><p>대림동 디스코드 서버 멤버만 이용할 수 있어요.<br>서버에 있는데도 이 화면이 보이면 다시 로그인해 주세요.</p>${verifyError ? `<p class="sub">확인 오류: ${esc(verifyError)}</p>` : ""}<button id="l3">다시 로그인</button></div>`;
-  $("#l3").onclick = async () => { await db.auth.signOut(); login(); };
-}
-async function getMember(id){
-  const { data } = await db.from("profiles").select("is_member").eq("id", id).maybeSingle();
-  return !!data?.is_member;
-}
-async function boot(s){
-  if (s && session && s.user.id === session.user.id && member === true) { session = s; return; }
-  session = s; member = null; verifyError = ""; renderAuth();
-  if (!s) return route();
-  app.innerHTML = `<div class="center sub">멤버 확인 중…</div>`;
-  let ok = await getMember(s.user.id);
-  if (!ok && s.provider_token) {
-    const { error } = await db.functions.invoke("verify-member", { body: { discordToken: s.provider_token } });
-    if (error) verifyError = error.message;
-    ok = await getMember(s.user.id);
-  }
-  member = ok; route();
-}
-async function route(){
-  if (!session) return loginPage();
-  if (member === null) return;
-  if (!member) return blockedPage();
-  const h = decodeURIComponent(location.hash.slice(1)) || "/";
-  if (h.startsWith("/w/")) return docPage(h.slice(3));
-  if (h.startsWith("/search/")) return searchPage(h.slice(8));
-  if (h === "/recent") return recentPage(50, "최근 수정된 문서");
-  if (h === "/random") return randomPage();
-  return recentPage(10, "대림위키에 오신 걸 환영해요");
-}
-$("#sf").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim(); if (q) location.hash = "#/search/" + encodeURIComponent(q); };
-window.addEventListener("hashchange", route);
-db.auth.onAuthStateChange((_e, s) => { session = s; renderAuth(); route(); if (location.search.includes("code=")) history.replaceState(null, "", location.pathname + location.hash); });
-db.auth.getSession().then(({ data }) => { session = data.session; renderAuth(); route(); });
+<script type="module">
+import { Editor } from "https://esm.sh/@tiptap/core@2.10.4";
+import StarterKit from "https://esm.sh/@tiptap/starter-kit@2.10.4";
+import Link from "https://esm.sh/@tiptap/extension-link@2.10.4";
+window.createEditor = (element, content, onChange) => new Editor({
+  element, content,
+  extensions: [StarterKit.configure({ heading: { levels: [2, 3] } }), Link.configure({ openOnClick: false, protocols: ["http", "https"] })],
+  onTransaction: onChange,
+  editorProps: { attributes: { "aria-label": "문서 내용" } }
+});
 </script>
 </body>
 </html>
