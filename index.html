@@ -44,6 +44,8 @@ article img,#ed img{max-width:100%;max-height:480px;border-radius:4px;display:bl
 .ProseMirror-selectednode{outline:2px solid var(--brand)}
 .note{background:var(--soft);border-left:4px solid var(--brand);padding:8px 14px;margin:12px 0}
 li .acts{white-space:nowrap}
+#auth .menu a{display:block;padding:8px 12px;color:var(--ink);border-radius:4px}
+#auth .menu a:hover{background:var(--soft);text-decoration:none}
 a.btn,button.primary{display:inline-block;font:inherit;padding:5px 12px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink)}
 a.btn:hover{text-decoration:none;background:var(--line)}
 a.btn.primary,button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
@@ -109,7 +111,7 @@ function renderNode(n, toc){
     case "listItem": return `<li>${kids()}</li>`;
     case "blockquote": return `<blockquote>${kids()}</blockquote>`;
     case "hardBreak": return "<br>";
-    case "image": { const u = n.attrs?.src || ""; return u.startsWith(IMG_BASE) ? `<img src="${esc(u)}" alt="${esc(n.attrs?.alt)}" loading="lazy">` : ""; }
+    case "image": { const u = n.attrs?.src || ""; return /^https:\/\//.test(u) ? `<img src="${esc(u)}" alt="${esc(n.attrs?.alt)}" loading="lazy" referrerpolicy="no-referrer">` : ""; }
     default: return kids();
   }
 }
@@ -120,15 +122,16 @@ function renderAuth(){
   if (!session) { el.innerHTML = `<button id="login">디스코드로 로그인</button>`; $("#login").onclick = login; }
   else {
     const m = session.user.user_metadata || {};
-    el.innerHTML = `<button class="user" id="um" aria-haspopup="true" aria-expanded="false">${esc(m.custom_claims?.global_name || m.full_name || "멤버")} ▾</button><div class="menu" id="umenu" hidden><button id="logout">로그아웃</button></div>`;
+    el.innerHTML = `<button class="user" id="um" aria-haspopup="true" aria-expanded="false">${esc(m.custom_claims?.global_name || m.full_name || "멤버")} ▾</button><div class="menu" id="umenu" hidden>${myRole === "admin" ? `<a href="#/admin">운영진 관리</a>` : ""}<button id="logout">로그아웃</button></div>`;
     const um = $("#um"), menu = $("#umenu");
     const close = () => { menu.hidden = true; um.setAttribute("aria-expanded", "false"); };
     um.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; um.setAttribute("aria-expanded", String(!menu.hidden)); };
-    document.addEventListener("click", close);
-    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
     $("#logout").onclick = () => db.auth.signOut();
   }
 }
+const closeMenu = () => { const m = $("#umenu"); if (m) { m.hidden = true; $("#um")?.setAttribute("aria-expanded", "false"); } };
+document.addEventListener("click", closeMenu);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
 function login(){ db.auth.signInWithOAuth({ provider: "discord", options: { scopes: "identify guilds", redirectTo: location.origin + location.pathname } }); }
 
 function loginPage(){
@@ -197,7 +200,7 @@ async function boot(s){
       else if (data && !data.member && data.reason !== "not_member") verifyError = data.reason || "";
       ok = await getMember(s.user.id);
     }
-    member = ok; route();
+    member = ok; renderAuth(); route();
   } finally { busy = false; }
 }
 async function uploadImage(file){
@@ -253,8 +256,24 @@ async function revPage(id){
   const rs = $("#rs");
   if (rs) rs.onclick = async () => { try { if (await restoreRev(r.id)) location.hash = "#/w/" + t; } catch (e) { alert("복구하지 못했어요: " + (e.message || e)); } };
 }
+async function adminPage(){
+  if (myRole !== "admin") { app.innerHTML = `<main class="one"><div>최고 관리자만 볼 수 있어요.</div></main>`; return; }
+  const { data, error } = await db.from("profiles").select("id,nickname,role,is_member").order("nickname");
+  if (error) { app.innerHTML = `<main class="one"><div>불러오지 못했어요: ${esc(error.message)}</div></main>`; return; }
+  const rank = { admin: 0, staff: 1, member: 2 }, label = { admin: "최고 관리자", staff: "운영진", member: "멤버" };
+  const rows = data.sort((a, b) => rank[a.role] - rank[b.role]);
+  app.innerHTML = `<main class="one"><div><h1>운영진 관리</h1>
+    <p class="sub">운영진은 문서 삭제, 이전 버전 복구, 이력 삭제를 할 수 있어요.</p>
+    <ul class="list">${rows.map(p => `<li><span>${esc(p.nickname)} <span class="sub">${label[p.role] || p.role}${p.is_member ? "" : " · 접근 안 됨"}</span></span><span class="acts">${p.id === session.user.id || p.role === "admin" ? "" : `<button data-id="${p.id}" data-do="${p.role === "staff" ? "member" : "staff"}">${p.role === "staff" ? "운영진 해제" : "운영진 지정"}</button>${p.is_member ? ` <button data-id="${p.id}" data-off="1">접근 해제</button>` : ""}`}</span></li>`).join("")}</ul>
+    <p class="sub">‘접근 해제’는 서버를 나간 사람을 막을 때 써요. 아직 서버에 있는 사람은 다시 로그인하면 자동으로 복구돼요.</p></div></main>`;
+  app.querySelectorAll("button[data-id]").forEach(b => b.onclick = async () => {
+    if (b.dataset.off && !confirm("이 사람의 접근을 해제할까요?")) return;
+    const { error: e } = await db.from("profiles").update(b.dataset.off ? { is_member: false } : { role: b.dataset.do }).eq("id", b.dataset.id);
+    if (e) alert("처리하지 못했어요: " + e.message); else adminPage();
+  });
+}
 const CATS = ["인물","별명","사건 및 일화","유행어 및 밈","동아리 역사","장소","프로젝트","기타"];
-const TB = [["h2","소제목","제목"],["h3","작은 제목","소제목"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["image","이미지 삽입","이미지"],["undo","되돌리기","↶"],["redo","다시 실행","↷"]];
+const TB = [["h2","소제목","제목"],["h3","작은 제목","소제목"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["image","이미지 올리기 (문서당 1장)","이미지"],["imgurl","이미지 주소로 넣기","이미지 주소"],["undo","되돌리기","↶"],["redo","다시 실행","↷"]];
 async function waitEditor(){ for (let i = 0; i < 100 && !window.createEditor; i++) await new Promise(r => setTimeout(r, 100)); if (!window.createEditor) throw new Error("편집기를 불러오지 못했어요. 새로고침해 주세요."); }
 async function editPage(title){
   const { data: d } = await db.from("documents").select("id,title,category,current_revision_id").eq("title", title).eq("is_deleted", false).maybeSingle();
@@ -274,6 +293,7 @@ async function editPage(title){
     b.classList.toggle("on", !!a && ed.isActive(...a));
   });
   const ed = window.createEditor($("#ed"), content, mark);
+  const uploads = () => { let n = 0; ed.state.doc.descendants(nd => { if (nd.type.name === "image" && (nd.attrs.src || "").startsWith(IMG_BASE)) n++; }); return n; };
   const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/jpeg,image/png,image/webp,image/gif";
   fi.onchange = async () => {
     const f = fi.files[0]; fi.value = ""; if (!f) return;
@@ -282,7 +302,13 @@ async function editPage(title){
     catch (e) { $("#msg").textContent = "이미지를 올리지 못했어요: " + (e.message || e); }
   };
   const run = {
-    image: c => { fi.click(); return c; },
+    image: c => { if (uploads() >= 1) alert("올릴 수 있는 이미지는 문서당 1장이에요.\n더 넣으려면 ‘이미지 주소’ 버튼을 쓰세요."); else fi.click(); return c; },
+    imgurl: c => {
+      const u = (prompt("이미지 주소를 입력하세요 (https://로 시작)") || "").trim();
+      if (!u) return c;
+      if (!/^https:\/\//.test(u)) { alert("https://로 시작하는 주소만 쓸 수 있어요."); return c; }
+      return c.setImage({ src: u });
+    },
     h2: c => c.toggleHeading({ level: 2 }), h3: c => c.toggleHeading({ level: 3 }), bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(),
     bullet: c => c.toggleBulletList(), ordered: c => c.toggleOrderedList(), quote: c => c.toggleBlockquote(), undo: c => c.undo(), redo: c => c.redo(),
     link: c => {
@@ -299,6 +325,7 @@ async function editPage(title){
   $("#save").onclick = async () => {
     const btn = $("#save"), msg = $("#msg"); btn.disabled = true; msg.textContent = "저장 중…";
     try {
+      if (uploads() > 1) throw new Error("올린 이미지는 문서당 1장만 넣을 수 있어요. 나머지는 ‘이미지 주소’로 넣어 주세요.");
       const cat = $("#cat").value, sum = $("#sum").value.trim() || null, uid = session.user.id;
       let docId = d?.id;
       if (d) {
@@ -322,6 +349,7 @@ async function route(){
   if (member === null) return;
   if (!member) return blockedPage();
   const h = decodeURIComponent(location.hash.slice(1)) || "/";
+  if (h === "/admin") return adminPage();
   if (h.startsWith("/history/")) return historyPage(h.slice(9));
   if (h.startsWith("/rev/")) return revPage(h.slice(5));
   if (h.startsWith("/edit/")) return editPage(h.slice(6));
