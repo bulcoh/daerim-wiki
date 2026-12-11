@@ -153,24 +153,13 @@ let session = null, member = null, verifyError = "";
 // ---- 본문 렌더링 (편집기에서 저장한 내용을 화면에 그림) ----
 
 function renderText(n){
-  const raw = typeof n.text === "string"
-    ? n.text
-    : (typeof n.text?.text === "string" ? n.text.text : "");
-
-  let h = esc(raw);
-
+  let h = esc(n.text);
   for (const m of n.marks || []) {
     if (m.type === "bold") h = `<strong>${h}</strong>`;
     if (m.type === "italic") h = `<em>${h}</em>`;
     if (m.type === "strike") h = `<s>${h}</s>`;
-
-    const href = typeof m.attrs?.href === "string" ? m.attrs.href : "";
-
-    if (m.type === "link" && /^https?:\/\//.test(href)) {
-      h = `<a class="ext" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
-    }
+    if (m.type === "link" && /^https?:\/\//.test(m.attrs?.href || "")) h = `<a class="ext" href="${esc(m.attrs.href)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
   }
-
   return h;
 }
 
