@@ -1,18 +1,18 @@
-<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>대림위키</title>
-<meta name="description" content="대림동 멤버들이 함께 만드는 위키">
-<meta name="theme-color" content="#38719C">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="대림위키">
-<meta property="og:title" content="대림위키">
-<meta property="og:description" content="대림동 멤버들이 함께 만드는 위키">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<style>
+<!doctype html▸
+<html lang="ko"▸
+<head▸
+<meta charset="utf-8"▸
+<meta name="viewport" content="width=device-width, initial-scale=1"▸
+<title▸대림위키</title▸
+<meta name="description" content="대림동 멤버들이 함께 만드는 위키"▸
+<meta name="theme-color" content="#38719C"▸
+<meta property="og:type" content="website"▸
+<meta property="og:site_name" content="대림위키"▸
+<meta property="og:title" content="대림위키"▸
+<meta property="og:description" content="대림동 멤버들이 함께 만드는 위키"▸
+<link rel="icon" href="favicon.ico" sizes="any"▸
+<link rel="apple-touch-icon" href="apple-touch-icon.png"▸
+<style▸
 :root{--bg:#fff;--ink:#222;--sub:#6b6f76;--line:#dcdfe3;--brand:#38719C;--link:#38719C;--brand-ink:#fff;--soft:#f4f6f8;--red:#c0392b}
 @media(prefers-color-scheme:dark){:root{--bg:#16181b;--ink:#e6e8ea;--sub:#9aa0a6;--line:#2c3036;--brand:#38719C;--link:#6fa8d4;--soft:#1e2125;--red:#e0675a}}
 *{box-sizing:border-box}
@@ -106,81 +106,81 @@ a.btn.primary,button.primary{background:var(--brand);color:#fff;border-color:var
 input[type=text],select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
 .center{text-align:center;padding:60px 0}
 @media(max-width:760px){main{grid-template-columns:1fr}.ib{float:none;width:100%;margin:0 0 14px}}
-</style>
-</head>
-<body>
-<header>
-  <a class="logo" href="#/">대림위키</a>
-  <form id="sf"><input id="q" type="search" placeholder="문서 검색" autocomplete="off"></form>
-  <a href="#/recent">최근 수정</a>
-  <a href="#/categories">분류</a>
-  <a href="#" id="nd">새 문서</a>
-  <span id="auth"></span>
-</header>
-<div id="app"></div>
+</style▸
+</head▸
+<body▸
+<header▸
+  <a class="logo" href="#/"▸대림위키</a▸
+  <form id="sf"▸<input id="q" type="search" placeholder="문서 검색" autocomplete="off"▸</form▸
+  <a href="#/recent"▸최근 수정</a▸
+  <a href="#/categories"▸분류</a▸
+  <a href="#" id="nd"▸새 문서</a▸
+  <span id="auth"▸</span▸
+</header▸
+<div id="app"▸</div▸
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"▸</script▸
+<script▸
 const SUPABASE_URL = "https://esudmgnymlnrtngthqov.supabase.co";
 const SUPABASE_KEY = "sb_publishable_3pmk9kKlhQ13GJ4HYIPrLA_XHIREQzu";
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "pkce" } });
-const $ = s => document.querySelector(s);
+const $ = s =▸ document.querySelector(s);
 const app = $("#app");
-const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = t =▸ String(t ?? "").replace(/[&<▸"']/g, c =▸ ({"&":"&amp;","<":"&lt;","▸":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const IMG_BASE = "https://esudmgnymlnrtngthqov.supabase.co/storage/v1/object/public/wiki-images/";
-const fmt = t => new Date(t).toLocaleString("ko-KR");
+const fmt = t =▸ new Date(t).toLocaleString("ko-KR");
 let myRole = "member", EXIST = new Set(), SECTION_EDIT = null;
-const isStaff = () => myRole === "staff" || myRole === "admin";
+const isStaff = () =▸ myRole === "staff" || myRole === "admin";
 let session = null, member = null, verifyError = "";
 
 // ---- 본문 렌더링 (편집기에서 저장한 내용을 화면에 그림) ----
 function renderText(n){
   let h = esc(n.text);
   for (const m of n.marks || []) {
-    if (m.type === "bold") h = `<strong>${h}</strong>`;
-    if (m.type === "italic") h = `<em>${h}</em>`;
-    if (m.type === "strike") h = `<s>${h}</s>`;
-    if (m.type === "link" && /^https?:\/\//.test(m.attrs?.href || "")) h = `<a class="ext" href="${esc(m.attrs.href)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
+    if (m.type === "bold") h = `<strong▸${h}</strong▸`;
+    if (m.type === "italic") h = `<em▸${h}</em▸`;
+    if (m.type === "strike") h = `<s▸${h}</s▸`;
+    if (m.type === "link" && /^https?:\/\//.test(m.attrs?.href || "")) h = `<a class="ext" href="${esc(m.attrs.href)}" target="_blank" rel="noopener noreferrer"▸${h}</a▸`;
   }
   return h;
 }
 function renderNode(n, toc){
-  const kids = () => (n.content || []).map(c => renderNode(c, toc)).join("");
+  const kids = () =▸ (n.content || []).map(c =▸ renderNode(c, toc)).join("");
   switch (n.type) {
     case "doc": return kids();
     case "text": return renderText(n);
-    case "paragraph": return `<p>${kids()}</p>`;
-    case "heading": { const lv = Math.min(Math.max(n.attrs?.level || 2, 2), 4); return `<h${lv}>${kids()}</h${lv}>`; }
-    case "bulletList": return `<ul>${kids()}</ul>`;
-    case "orderedList": return `<ol>${kids()}</ol>`;
-    case "listItem": return `<li>${kids()}</li>`;
-    case "blockquote": return `<blockquote>${kids()}</blockquote>`;
-    case "hardBreak": return "<br>";
-    case "wikiLink": { const t = n.attrs?.title || ""; return `<a href="#/w/${encodeURIComponent(t)}"${EXIST.has(t) ? "" : ' class="red"'}>${esc(t)}</a>`; }
-    case "table": return `<div class="tw"><table>${kids()}</table></div>`;
-    case "tableRow": return `<tr>${kids()}</tr>`;
-    case "tableHeader": return `<th>${kids()}</th>`;
-    case "tableCell": return `<td>${kids()}</td>`;
-    case "image": { const u = n.attrs?.src || ""; return u.startsWith(IMG_BASE) ? `<img src="${esc(u)}" alt="${esc(n.attrs?.alt)}" loading="lazy">` : ""; }
+    case "paragraph": return `<p▸${kids()}</p▸`;
+    case "heading": { const lv = Math.min(Math.max(n.attrs?.level || 2, 2), 4); return `<h${lv}▸${kids()}</h${lv}▸`; }
+    case "bulletList": return `<ul▸${kids()}</ul▸`;
+    case "orderedList": return `<ol▸${kids()}</ol▸`;
+    case "listItem": return `<li▸${kids()}</li▸`;
+    case "blockquote": return `<blockquote▸${kids()}</blockquote▸`;
+    case "hardBreak": return "<br▸";
+    case "wikiLink": { const t = n.attrs?.title || ""; return `<a href="#/w/${encodeURIComponent(t)}"${EXIST.has(t) ? "" : ' class="red"'}▸${esc(t)}</a▸`; }
+    case "table": return `<div class="tw"▸<table▸${kids()}</table▸</div▸`;
+    case "tableRow": return `<tr▸${kids()}</tr▸`;
+    case "tableHeader": return `<th▸${kids()}</th▸`;
+    case "tableCell": return `<td▸${kids()}</td▸`;
+    case "image": { const u = n.attrs?.src || ""; return u.startsWith(IMG_BASE) ? `<img src="${esc(u)}" alt="${esc(n.attrs?.alt)}" loading="lazy"▸` : ""; }
     default: return kids();
   }
 }
 
 function wikiTitles(n, out = new Set()){
-  (n.infobox?.rows || []).forEach(r => String(r.v || "").replace(/\[\[([^\[\]]{1,100})\]\]/g, (_, t) => out.add(t.trim())));
+  (n.infobox?.rows || []).forEach(r =▸ String(r.v || "").replace(/\[\[([^\[\]]{1,100})\]\]/g, (_, t) =▸ out.add(t.trim())));
   if (n.type === "wikiLink" && n.attrs?.title) out.add(n.attrs.title);
-  (n.content || []).forEach(c => wikiTitles(c, out)); return out;
+  (n.content || []).forEach(c =▸ wikiTitles(c, out)); return out;
 }
 async function prepLinks(content){
   const t = [...wikiTitles(content)]; EXIST = new Set();
   if (!t.length) return;
   const { data } = await db.from("documents").select("title").eq("is_deleted", false).in("title", t);
-  EXIST = new Set((data || []).map(r => r.title));
+  EXIST = new Set((data || []).map(r =▸ r.title));
 }
 async function syncLinks(docId, content){
   const t = [...wikiTitles(content)];
   await db.from("links").delete().eq("from_doc_id", docId);
-  if (t.length) await db.from("links").insert(t.map(x => ({ from_doc_id: docId, to_title: x })));
+  if (t.length) await db.from("links").insert(t.map(x =▸ ({ from_doc_id: docId, to_title: x })));
 }
 function renderHeading(n, toc){
   const lv = Math.min(Math.max(n.attrs?.level || 2, 2), 4), d = lv - 2;
@@ -188,48 +188,48 @@ function renderHeading(n, toc){
   for (let j = 0; j < d; j++) if (!toc.ctr[j]) toc.ctr[j] = 1;
   toc.ctr[d]++; for (let j = d + 1; j < 3; j++) toc.ctr[j] = 0;
   const num = toc.ctr.slice(0, d + 1).join("."), id = "s" + (toc.length + 1);
-  toc.push({ id, lv, num, n: toc.length + 1, text: (n.content || []).map(c => c.text || "").join("") });
-  const inner = (n.content || []).map(c => renderNode(c, toc)).join("");
-  const ed = SECTION_EDIT ? `<span class="se">[<a href="#/edit/${encodeURIComponent(SECTION_EDIT)}?s=${toc.length}">편집</a>]</span>` : "";
-  return `<h${lv} id="${id}"><button type="button" class="fold" aria-expanded="true" aria-label="이 문단 접기/펼치기">⋁</button><a class="hn" href="#" data-go="toc-box">${num}.</a> ${inner}${ed}</h${lv}>`;
+  toc.push({ id, lv, num, n: toc.length + 1, text: (n.content || []).map(c =▸ c.text || "").join("") });
+  const inner = (n.content || []).map(c =▸ renderNode(c, toc)).join("");
+  const ed = SECTION_EDIT ? `<span class="se"▸[<a href="#/edit/${encodeURIComponent(SECTION_EDIT)}?s=${toc.length}"▸편집</a▸]</span▸` : "";
+  return `<h${lv} id="${id}"▸<button type="button" class="fold" aria-expanded="true" aria-label="이 문단 접기/펼치기"▸▾</button▸<a class="hn" href="#" data-go="toc-box"▸${num}.</a▸ ${inner}${ed}</h${lv}▸`;
 }
 function tocHtml(toc){
-  return `<nav class="toc" id="toc-box"><div class="toc-h"><b>목차</b><button type="button" class="tg" data-tg="all" aria-expanded="true" aria-label="목차 접기/펼치기">⋁</button></div><ul class="toc-l">${toc.map(t => `<li class="l${t.lv}"><a href="#" data-go="${t.id}"><span class="tn">${t.num}.</span> ${esc(t.text)}</a></li>`).join("")}</ul></nav>`;
+  return `<nav class="toc" id="toc-box"▸<div class="toc-h"▸<b▸목차</b▸<button type="button" class="tg" data-tg="all" aria-expanded="true" aria-label="목차 접기/펼치기"▸▾</button▸</div▸<ul class="toc-l"▸${toc.map(t =▸ `<li class="l${t.lv}"▸<a href="#" data-go="${t.id}"▸<span class="tn"▸${t.num}.</span▸ ${esc(t.text)}</a▸</li▸`).join("")}</ul▸</nav▸`;
 }
 function renderDoc(content, editTitle){
   const toc = [], nodes = content.content || [];
   SECTION_EDIT = editTitle;
-  const parts = nodes.map(n => n.type === "heading" ? renderHeading(n, toc) : renderNode(n, toc));
+  const parts = nodes.map(n =▸ n.type === "heading" ? renderHeading(n, toc) : renderNode(n, toc));
   SECTION_EDIT = null;
-  const first = nodes.findIndex(n => n.type === "heading");
+  const first = nodes.findIndex(n =▸ n.type === "heading");
   return first < 0 ? parts.join("") : parts.slice(0, first).join("") + tocHtml(toc) + parts.slice(first).join("");
 }
-const linkVal = v => v.split(/(\[\[[^\[\]]{1,100}\]\])/).map(p => /^\[\[.+\]\]$/.test(p) ? (t => `<a href="#/w/${encodeURIComponent(t)}"${EXIST.has(t) ? "" : ' class="red"'}>${esc(t)}</a>`)(p.slice(2, -2).trim()) : esc(p)).join("");
+const linkVal = v =▸ v.split(/(\[\[[^\[\]]{1,100}\]\])/).map(p =▸ /^\[\[.+\]\]$/.test(p) ? (t =▸ `<a href="#/w/${encodeURIComponent(t)}"${EXIST.has(t) ? "" : ' class="red"'}▸${esc(t)}</a▸`)(p.slice(2, -2).trim()) : esc(p)).join("");
 function infoboxHtml(c, title){
-  const img = c.image?.src || "", rows = (c.infobox?.rows || []).filter(r => r.k && r.v), hasImg = img.startsWith(IMG_BASE);
+  const img = c.image?.src || "", rows = (c.infobox?.rows || []).filter(r =▸ r.k && r.v), hasImg = img.startsWith(IMG_BASE);
   if (!hasImg && !rows.length) return "";
-  return `<table class="ib"><caption>${esc(title)}</caption>${hasImg ? `<tr><td colspan="2" class="ibimg"><img src="${esc(img)}" alt="${esc(title)}"></td></tr>` : ""}${rows.map(r => `<tr><th>${esc(r.k)}</th><td>${linkVal(String(r.v))}</td></tr>`).join("")}</table>`;
+  return `<table class="ib"▸<caption▸${esc(title)}</caption▸${hasImg ? `<tr▸<td colspan="2" class="ibimg"▸<img src="${esc(img)}" alt="${esc(title)}"▸</td▸</tr▸` : ""}${rows.map(r =▸ `<tr▸<th▸${esc(r.k)}</th▸<td▸${linkVal(String(r.v))}</td▸</tr▸`).join("")}</table▸`;
 }
 function bindDoc(){
   const bodyEl = $("#docbody");
-  const refresh = () => {
+  const refresh = () =▸ {
     let below = null;
-    [...(bodyEl?.children || [])].forEach(el => {
+    [...(bodyEl?.children || [])].forEach(el =▸ {
       const isH = /^H[2-4]$/.test(el.tagName), lv = isH ? +el.tagName[1] : 0;
       if (isH) {
-        if (below !== null && lv > below) { el.hidden = true; return; }
+        if (below !== null && lv ▸ below) { el.hidden = true; return; }
         below = null; el.hidden = false;
         const b = el.querySelector("button.fold");
         if (b && b.getAttribute("aria-expanded") === "false") below = lv;
       } else el.hidden = below !== null;
     });
   };
-  const flip = b => { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "⋁" : ">"; return open; };
-  const expandAll = () => { bodyEl?.querySelectorAll("button.fold").forEach(b => { b.setAttribute("aria-expanded", "true"); b.textContent = "⋁"; }); refresh(); };
-  app.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.go !== "toc-box") expandAll(); document.getElementById(a.dataset.go)?.scrollIntoView({ behavior: "smooth" }); });
-  bodyEl?.querySelectorAll("button.fold").forEach(b => b.onclick = () => { flip(b); refresh(); });
+  const flip = b =▸ { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "▾" : "▸"; return open; };
+  const expandAll = () =▸ { bodyEl?.querySelectorAll("button.fold").forEach(b =▸ { b.setAttribute("aria-expanded", "true"); b.textContent = "▾"; }); refresh(); };
+  app.querySelectorAll("[data-go]").forEach(a =▸ a.onclick = e =▸ { e.preventDefault(); if (a.dataset.go !== "toc-box") expandAll(); document.getElementById(a.dataset.go)?.scrollIntoView({ behavior: "smooth" }); });
+  bodyEl?.querySelectorAll("button.fold").forEach(b =▸ b.onclick = () =▸ { flip(b); refresh(); });
   const tg = $('#toc-box [data-tg="all"]');
-  if (tg) tg.onclick = () => { $("#toc-box .toc-l").hidden = !flip(tg); };
+  if (tg) tg.onclick = () =▸ { $("#toc-box .toc-l").hidden = !flip(tg); };
 }
 function sectionRange(nodes, k){
   let seq = 0, start = -1, lvl = 0;
@@ -241,53 +241,53 @@ function sectionRange(nodes, k){
   }
   return start < 0 ? null : [start, nodes.length];
 }
-const headText = n => (n.content || []).map(c => c.text || "").join("");
+const headText = n =▸ (n.content || []).map(c =▸ c.text || "").join("");
 // ---- 화면들 ----
 function renderAuth(){
   const el = $("#auth");
-  if (!session) { el.innerHTML = `<button id="login">디스코드로 로그인</button>`; $("#login").onclick = login; }
+  if (!session) { el.innerHTML = `<button id="login"▸디스코드로 로그인</button▸`; $("#login").onclick = login; }
   else {
     const m = session.user.user_metadata || {};
-    el.innerHTML = `<button class="user" id="um" aria-haspopup="true" aria-expanded="false">${esc(m.custom_claims?.global_name || m.full_name || "멤버")} ⋁</button><div class="menu" id="umenu" hidden>${myRole === "admin" ? `<a href="#/admin">운영진 관리</a>` : ""}<button id="logout">로그아웃</button></div>`;
+    el.innerHTML = `<button class="user" id="um" aria-haspopup="true" aria-expanded="false"▸${esc(m.custom_claims?.global_name || m.full_name || "멤버")} ▾</button▸<div class="menu" id="umenu" hidden▸${myRole === "admin" ? `<a href="#/admin"▸운영진 관리</a▸` : ""}<button id="logout"▸로그아웃</button▸</div▸`;
     const um = $("#um"), menu = $("#umenu");
-    const close = () => { menu.hidden = true; um.setAttribute("aria-expanded", "false"); };
-    um.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; um.setAttribute("aria-expanded", String(!menu.hidden)); };
-    $("#logout").onclick = () => db.auth.signOut();
+    const close = () =▸ { menu.hidden = true; um.setAttribute("aria-expanded", "false"); };
+    um.onclick = e =▸ { e.stopPropagation(); menu.hidden = !menu.hidden; um.setAttribute("aria-expanded", String(!menu.hidden)); };
+    $("#logout").onclick = () =▸ db.auth.signOut();
   }
 }
-const closeMenu = () => { const m = $("#umenu"); if (m) { m.hidden = true; $("#um")?.setAttribute("aria-expanded", "false"); } };
+const closeMenu = () =▸ { const m = $("#umenu"); if (m) { m.hidden = true; $("#um")?.setAttribute("aria-expanded", "false"); } };
 document.addEventListener("click", closeMenu);
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+document.addEventListener("keydown", e =▸ { if (e.key === "Escape") closeMenu(); });
 function login(){ db.auth.signInWithOAuth({ provider: "discord", options: { scopes: "identify guilds", redirectTo: location.origin + location.pathname } }); }
 
 function loginPage(){
-  app.innerHTML = `<div class="center"><h1 style="border:0">대림위키</h1><p>대림동 멤버만 볼 수 있는 위키예요.</p><button id="l2">디스코드로 로그인</button></div>`;
+  app.innerHTML = `<div class="center"▸<h1 style="border:0"▸대림위키</h1▸<p▸대림동 멤버만 볼 수 있는 위키예요.</p▸<button id="l2"▸디스코드로 로그인</button▸</div▸`;
   $("#l2").onclick = login;
 }
 function listHtml(rows){
-  if (!rows.length) return `<p class="sub">아직 문서가 없어요.</p>`;
-  return `<ul class="list">` + rows.map(d => `<li><a href="#/w/${encodeURIComponent(d.title)}">${esc(d.title)}</a><span class="sub">${esc(d.category)} · ${new Date(d.updated_at).toLocaleDateString("ko-KR")}</span></li>`).join("") + `</ul>`;
+  if (!rows.length) return `<p class="sub"▸아직 문서가 없어요.</p▸`;
+  return `<ul class="list"▸` + rows.map(d =▸ `<li▸<a href="#/w/${encodeURIComponent(d.title)}"▸${esc(d.title)}</a▸<span class="sub"▸${esc(d.category)} · ${new Date(d.updated_at).toLocaleDateString("ko-KR")}</span▸</li▸`).join("") + `</ul▸`;
 }
 const CHO = ["ㄱ","ㄱ","ㄴ","ㄷ","ㄷ","ㄹ","ㅁ","ㅂ","ㅂ","ㅅ","ㅅ","ㅇ","ㅈ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
-const initial = t => { const c = t.charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? CHO[Math.floor((c - 0xAC00) / 588)] : /[a-z]/i.test(t[0]) ? t[0].toUpperCase() : "#"; };
+const initial = t =▸ { const c = t.charCodeAt(0); return c ▸= 0xAC00 && c <= 0xD7A3 ? CHO[Math.floor((c - 0xAC00) / 588)] : /[a-z]/i.test(t[0]) ? t[0].toUpperCase() : "#"; };
 async function categoriesPage(){
   const { data, error } = await db.from("documents").select("category").eq("is_deleted", false).limit(5000);
-  const cnt = {}; (data || []).forEach(r => cnt[r.category] = (cnt[r.category] || 0) + 1);
-  app.innerHTML = `<main class="one"><div><h1>분류</h1>${error ? esc(error.message) : `<ul class="list">${CATS.map(c => `<li><a href="#/c/${encodeURIComponent(c)}">${esc(c)}</a><span class="sub">문서 ${cnt[c] || 0}개</span></li>`).join("")}</ul>`}</div></main>`;
+  const cnt = {}; (data || []).forEach(r =▸ cnt[r.category] = (cnt[r.category] || 0) + 1);
+  app.innerHTML = `<main class="one"▸<div▸<h1▸분류</h1▸${error ? esc(error.message) : `<ul class="list"▸${CATS.map(c =▸ `<li▸<a href="#/c/${encodeURIComponent(c)}"▸${esc(c)}</a▸<span class="sub"▸문서 ${cnt[c] || 0}개</span▸</li▸`).join("")}</ul▸`}</div▸</main▸`;
 }
 async function categoryPage(name){
   const { data, error } = await db.from("documents").select("title").eq("is_deleted", false).eq("category", name).limit(2000);
-  const titles = (data || []).map(r => r.title).sort((a, b) => a.localeCompare(b, "ko")), groups = {};
-  titles.forEach(t => (groups[initial(t)] ||= []).push(t));
-  app.innerHTML = `<main class="one"><div><h1>분류: ${esc(name)}</h1><p class="sub">문서 ${titles.length}개 · <a href="#/categories">전체 분류</a></p>${error ? esc(error.message) : titles.length ? Object.keys(groups).map(g => `<h3>${g}</h3><ul class="cols">${groups[g].map(t => `<li><a href="#/w/${encodeURIComponent(t)}">${esc(t)}</a></li>`).join("")}</ul>`).join("") : `<p class="sub">이 분류에 문서가 아직 없어요.</p>`}</div></main>`;
+  const titles = (data || []).map(r =▸ r.title).sort((a, b) =▸ a.localeCompare(b, "ko")), groups = {};
+  titles.forEach(t =▸ (groups[initial(t)] ||= []).push(t));
+  app.innerHTML = `<main class="one"▸<div▸<h1▸분류: ${esc(name)}</h1▸<p class="sub"▸문서 ${titles.length}개 · <a href="#/categories"▸전체 분류</a▸</p▸${error ? esc(error.message) : titles.length ? Object.keys(groups).map(g =▸ `<h3▸${g}</h3▸<ul class="cols"▸${groups[g].map(t =▸ `<li▸<a href="#/w/${encodeURIComponent(t)}"▸${esc(t)}</a▸</li▸`).join("")}</ul▸`).join("") : `<p class="sub"▸이 분류에 문서가 아직 없어요.</p▸`}</div▸</main▸`;
 }
 async function recentPage(limit, title){
   const { data, error } = await db.from("documents").select("title,category,updated_at").eq("is_deleted", false).order("updated_at", { ascending: false }).limit(limit);
-  app.innerHTML = `<main class="one"><div><h1>${title}</h1>${error ? `<p>불러오지 못했어요: ${esc(error.message)}</p>` : listHtml(data)}</div></main>`;
+  app.innerHTML = `<main class="one"▸<div▸<h1▸${title}</h1▸${error ? `<p▸불러오지 못했어요: ${esc(error.message)}</p▸` : listHtml(data)}</div▸</main▸`;
 }
 async function searchPage(q){
   const { data, error } = await db.from("documents").select("title,category,updated_at").eq("is_deleted", false).ilike("title", `%${q.replace(/[%_]/g, "")}%`).limit(50);
-  app.innerHTML = `<main class="one"><div><h1>“${esc(q)}” 검색 결과</h1>${error ? esc(error.message) : listHtml(data)}<p class="sub">찾는 문서가 없나요? <a href="#/w/${encodeURIComponent(q)}">“${esc(q)}” 문서 만들기</a></p></div></main>`;
+  app.innerHTML = `<main class="one"▸<div▸<h1▸“${esc(q)}” 검색 결과</h1▸${error ? esc(error.message) : listHtml(data)}<p class="sub"▸찾는 문서가 없나요? <a href="#/w/${encodeURIComponent(q)}"▸“${esc(q)}” 문서 만들기</a▸</p▸</div▸</main▸`;
 }
 async function randomPage(){
   const { data } = await db.from("documents").select("title").eq("is_deleted", false).limit(200);
@@ -298,29 +298,29 @@ async function docPage(title){
   const { data: d, error } = await db.from("documents")
     .select("*, creator:profiles!documents_created_by_fkey(nickname), updater:profiles!documents_updated_by_fkey(nickname)")
     .eq("title", title).eq("is_deleted", false).maybeSingle();
-  if (error) { app.innerHTML = `<main class="one"><div>불러오지 못했어요: ${esc(error.message)}</div></main>`; return; }
-  if (!d) { app.innerHTML = `<main class="one"><div><h1>${esc(title)}</h1><p>이 문서는 아직 없어요.</p><div class="tabs"><a class="btn primary" href="#/edit/${encodeURIComponent(title)}">문서 만들기</a></div></div></main>`; return; }
+  if (error) { app.innerHTML = `<main class="one"▸<div▸불러오지 못했어요: ${esc(error.message)}</div▸</main▸`; return; }
+  if (!d) { app.innerHTML = `<main class="one"▸<div▸<h1▸${esc(title)}</h1▸<p▸이 문서는 아직 없어요.</p▸<div class="tabs"▸<a class="btn primary" href="#/edit/${encodeURIComponent(title)}"▸문서 만들기</a▸</div▸</div▸</main▸`; return; }
   let body = "", box = "";
   if (d.current_revision_id) {
     const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle();
     if (r) { await prepLinks(r.content); box = infoboxHtml(r.content, d.title); body = renderDoc(r.content, d.title); }
   }
   const { data: bl } = await db.from("links").select("doc:documents(title,is_deleted)").eq("to_title", d.title);
-  const backs = [...new Set((bl || []).map(x => x.doc).filter(x => x && !x.is_deleted).map(x => x.title))];
-  const backHtml = backs.length ? `<h3>이 문서를 링크한 문서</h3><ul>${backs.map(t => `<li><a href="#/w/${encodeURIComponent(t)}">${esc(t)}</a></li>`).join("")}</ul>` : "";
-  app.innerHTML = `<main class="doc"><article>
-    <h1>${esc(d.title)}</h1>
-    <div class="tabs"><a class="btn" href="#/edit/${encodeURIComponent(d.title)}">편집</a><a class="btn" href="#/history/${encodeURIComponent(d.title)}">역사</a><a class="sub" style="align-self:center" href="#/c/${encodeURIComponent(d.category)}">분류: ${esc(d.category)}</a></div>
-    ${box}<div id="docbody">${body || `<p class="sub">내용이 비어 있어요.</p>`}</div>
+  const backs = [...new Set((bl || []).map(x =▸ x.doc).filter(x =▸ x && !x.is_deleted).map(x =▸ x.title))];
+  const backHtml = backs.length ? `<h3▸이 문서를 링크한 문서</h3▸<ul▸${backs.map(t =▸ `<li▸<a href="#/w/${encodeURIComponent(t)}"▸${esc(t)}</a▸</li▸`).join("")}</ul▸` : "";
+  app.innerHTML = `<main class="doc"▸<article▸
+    <h1▸${esc(d.title)}</h1▸
+    <div class="tabs"▸<a class="btn" href="#/edit/${encodeURIComponent(d.title)}"▸편집</a▸<a class="btn" href="#/history/${encodeURIComponent(d.title)}"▸역사</a▸<a class="sub" style="align-self:center" href="#/c/${encodeURIComponent(d.category)}"▸분류: ${esc(d.category)}</a▸</div▸
+    ${box}<div id="docbody"▸${body || `<p class="sub"▸내용이 비어 있어요.</p▸`}</div▸
     ${backHtml}
-    <div class="meta">최초 작성 ${esc(d.creator?.nickname || "알 수 없음")} · 최근 수정 ${esc(d.updater?.nickname || "알 수 없음")} (${new Date(d.updated_at).toLocaleString("ko-KR")})</div>
-  </article></main>`;
+    <div class="meta"▸최초 작성 ${esc(d.creator?.nickname || "알 수 없음")} · 최근 수정 ${esc(d.updater?.nickname || "알 수 없음")} (${new Date(d.updated_at).toLocaleString("ko-KR")})</div▸
+  </article▸</main▸`;
   bindDoc();
 }
 
 function blockedPage(){
-  app.innerHTML = `<div class="center"><h1 style="border:0">대림동 멤버 전용이에요</h1><p>대림동 디스코드 서버 멤버만 이용할 수 있어요.<br>서버에 있는데도 이 화면이 보이면 다시 로그인해 주세요.</p><p class="sub">멤버 확인은 30일마다 한 번 다시 해요.</p>${verifyError ? `<p class="sub">확인 오류: ${esc(verifyError)}</p>` : ""}<button id="l3">다시 로그인</button></div>`;
-  $("#l3").onclick = async () => { await db.auth.signOut(); login(); };
+  app.innerHTML = `<div class="center"▸<h1 style="border:0"▸대림동 멤버 전용이에요</h1▸<p▸대림동 디스코드 서버 멤버만 이용할 수 있어요.<br▸서버에 있는데도 이 화면이 보이면 다시 로그인해 주세요.</p▸<p class="sub"▸멤버 확인은 30일마다 한 번 다시 해요.</p▸${verifyError ? `<p class="sub"▸확인 오류: ${esc(verifyError)}</p▸` : ""}<button id="l3"▸다시 로그인</button▸</div▸`;
+  $("#l3").onclick = async () =▸ { await db.auth.signOut(); login(); };
 }
 async function getMember(id){
   const { data } = await db.from("profiles").select("role").eq("id", id).maybeSingle();
@@ -335,7 +335,7 @@ async function boot(s){
   try {
     session = s; member = null; verifyError = ""; renderAuth();
     if (!s) return route();
-    app.innerHTML = `<div class="center sub">멤버 확인 중…</div>`;
+    app.innerHTML = `<div class="center sub"▸멤버 확인 중…</div▸`;
     let ok = await getMember(s.user.id);
     if (!ok && s.provider_token) {
       const { data, error } = await db.functions.invoke("verify-member", { body: { discordToken: s.provider_token } });
@@ -348,15 +348,15 @@ async function boot(s){
 }
 async function uploadImage(file){
   if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error("jpg, png, webp, gif 파일만 올릴 수 있어요.");
-  if (file.size > 20 * 1024 * 1024) throw new Error("원본 파일이 너무 커요 (20MB 이하).");
+  if (file.size ▸ 20 * 1024 * 1024) throw new Error("원본 파일이 너무 커요 (20MB 이하).");
   const bmp = await createImageBitmap(file);
   const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const cv = document.createElement("canvas");
   cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
   cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
-  const blob = await new Promise(r => cv.toBlob(r, "image/webp", 0.85));
+  const blob = await new Promise(r =▸ cv.toBlob(r, "image/webp", 0.85));
   if (!blob) throw new Error("이미지를 변환하지 못했어요.");
-  if (blob.size > 2 * 1024 * 1024) throw new Error("줄여도 2MB를 넘어요. 더 작은 이미지를 써 주세요.");
+  if (blob.size ▸ 2 * 1024 * 1024) throw new Error("줄여도 2MB를 넘어요. 더 작은 이미지를 써 주세요.");
   const path = `${session.user.id}/${crypto.randomUUID()}.${blob.type === "image/webp" ? "webp" : "png"}`;
   const { error } = await db.storage.from("wiki-images").upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
   if (error) throw error;
@@ -375,13 +375,13 @@ async function restoreRev(id){
 }
 async function historyPage(title){
   const { data: d } = await db.from("documents").select("id,title,current_revision_id").eq("title", title).maybeSingle();
-  if (!d) { app.innerHTML = `<main class="one"><div>문서를 찾을 수 없어요.</div></main>`; return; }
+  if (!d) { app.innerHTML = `<main class="one"▸<div▸문서를 찾을 수 없어요.</div▸</main▸`; return; }
   const { data: rows, error } = await db.from("revisions").select("id,summary,created_at,author:profiles!revisions_author_id_fkey(nickname)").eq("document_id", d.id).order("created_at", { ascending: false }).limit(100);
   const staff = isStaff();
-  app.innerHTML = `<main class="one"><div><h1>${esc(title)} <span class="sub">수정 이력</span></h1>
-    <div class="tabs"><a class="btn" href="#/w/${encodeURIComponent(title)}">문서로 돌아가기</a></div>
-    ${error ? esc(error.message) : `<ul class="list">${rows.map(r => `<li><span><a href="#/rev/${r.id}">${fmt(r.created_at)}</a> ${esc(r.author?.nickname || "알 수 없음")} <span class="sub">${esc(r.summary || "")}</span>${r.id === d.current_revision_id ? ' <b class="sub">현재</b>' : ""}</span>${staff && r.id !== d.current_revision_id ? `<span class="acts"><button data-a="restore" data-r="${r.id}">복구</button> <button data-a="del" data-r="${r.id}">삭제</button></span>` : ""}</li>`).join("")}</ul>`}</div></main>`;
-  app.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+  app.innerHTML = `<main class="one"▸<div▸<h1▸${esc(title)} <span class="sub"▸수정 이력</span▸</h1▸
+    <div class="tabs"▸<a class="btn" href="#/w/${encodeURIComponent(title)}"▸문서로 돌아가기</a▸</div▸
+    ${error ? esc(error.message) : `<ul class="list"▸${rows.map(r =▸ `<li▸<span▸<a href="#/rev/${r.id}"▸${fmt(r.created_at)}</a▸ ${esc(r.author?.nickname || "알 수 없음")} <span class="sub"▸${esc(r.summary || "")}</span▸${r.id === d.current_revision_id ? ' <b class="sub"▸현재</b▸' : ""}</span▸${staff && r.id !== d.current_revision_id ? `<span class="acts"▸<button data-a="restore" data-r="${r.id}"▸복구</button▸ <button data-a="del" data-r="${r.id}"▸삭제</button▸</span▸` : ""}</li▸`).join("")}</ul▸`}</div▸</main▸`;
+  app.querySelectorAll("[data-a]").forEach(b =▸ b.onclick = async () =▸ {
     try {
       if (b.dataset.a === "restore") { if (await restoreRev(b.dataset.r)) location.hash = "#/w/" + encodeURIComponent(title); }
       else if (confirm("이 버전을 이력에서 완전히 삭제할까요?\n삭제하면 되돌릴 수 없어요.")) {
@@ -393,29 +393,29 @@ async function historyPage(title){
 }
 async function revPage(id){
   const { data: r, error } = await db.from("revisions").select("id,content,summary,created_at,document_id,author:profiles!revisions_author_id_fkey(nickname),doc:documents(title,current_revision_id)").eq("id", id).maybeSingle();
-  if (error || !r) { app.innerHTML = `<main class="one"><div>이 버전을 찾을 수 없어요.</div></main>`; return; }
+  if (error || !r) { app.innerHTML = `<main class="one"▸<div▸이 버전을 찾을 수 없어요.</div▸</main▸`; return; }
   await prepLinks(r.content);
   const t = encodeURIComponent(r.doc.title), cur = r.id === r.doc.current_revision_id;
-  app.innerHTML = `<main class="doc"><article><h1>${esc(r.doc.title)}</h1>
-    <div class="note">${cur ? "현재 버전" : "이전 버전"} · ${fmt(r.created_at)} · ${esc(r.author?.nickname || "알 수 없음")}${r.summary ? " · " + esc(r.summary) : ""}</div>
-    <div class="tabs"><a class="btn" href="#/history/${t}">이력</a><a class="btn" href="#/w/${t}">현재 문서</a>${isStaff() && !cur ? `<button id="rs">이 버전으로 복구</button>` : ""}</div>
-    ${infoboxHtml(r.content, r.doc.title)}<div id="docbody">${renderDoc(r.content, null)}</div></article></main>`;
+  app.innerHTML = `<main class="doc"▸<article▸<h1▸${esc(r.doc.title)}</h1▸
+    <div class="note"▸${cur ? "현재 버전" : "이전 버전"} · ${fmt(r.created_at)} · ${esc(r.author?.nickname || "알 수 없음")}${r.summary ? " · " + esc(r.summary) : ""}</div▸
+    <div class="tabs"▸<a class="btn" href="#/history/${t}"▸이력</a▸<a class="btn" href="#/w/${t}"▸현재 문서</a▸${isStaff() && !cur ? `<button id="rs"▸이 버전으로 복구</button▸` : ""}</div▸
+    ${infoboxHtml(r.content, r.doc.title)}<div id="docbody"▸${renderDoc(r.content, null)}</div▸</article▸</main▸`;
   bindDoc();
   const rs = $("#rs");
-  if (rs) rs.onclick = async () => { try { if (await restoreRev(r.id)) location.hash = "#/w/" + t; } catch (e) { alert("복구하지 못했어요: " + (e.message || e)); } };
+  if (rs) rs.onclick = async () =▸ { try { if (await restoreRev(r.id)) location.hash = "#/w/" + t; } catch (e) { alert("복구하지 못했어요: " + (e.message || e)); } };
 }
 async function adminPage(){
-  if (myRole !== "admin") { app.innerHTML = `<main class="one"><div>최고 관리자만 볼 수 있어요.</div></main>`; return; }
+  if (myRole !== "admin") { app.innerHTML = `<main class="one"▸<div▸최고 관리자만 볼 수 있어요.</div▸</main▸`; return; }
   const { data, error } = await db.from("profiles").select("id,nickname,role,is_member,verified_at").eq("is_member", true).order("nickname");
-  if (error) { app.innerHTML = `<main class="one"><div>불러오지 못했어요: ${esc(error.message)}</div></main>`; return; }
+  if (error) { app.innerHTML = `<main class="one"▸<div▸불러오지 못했어요: ${esc(error.message)}</div▸</main▸`; return; }
   const rank = { admin: 0, staff: 1, member: 2 }, label = { admin: "최고 관리자", staff: "운영진", member: "멤버" };
-  const exp = p => !p.verified_at || Date.now() - Date.parse(p.verified_at) > 30 * 864e5;
-  const rows = data.sort((a, b) => rank[a.role] - rank[b.role]);
-  app.innerHTML = `<main class="one"><div><h1>운영진 관리</h1>
-    <p class="sub">운영진은 문서 삭제, 이전 버전 복구, 이력 삭제를 할 수 있어요.</p>
-    <ul class="list">${rows.map(p => `<li><span>${esc(p.nickname)} <span class="sub">${label[p.role] || p.role}${p.is_member ? (exp(p) ? " · 확인 만료" : "") : " · 접근 안 됨"}</span></span><span class="acts">${p.id === session.user.id || p.role === "admin" ? "" : `<button data-id="${p.id}" data-do="${p.role === "staff" ? "member" : "staff"}">${p.role === "staff" ? "운영진 해제" : "운영진 지정"}</button>${p.is_member ? ` <button data-id="${p.id}" data-off="1">접근 해제</button>` : ""}`}</span></li>`).join("")}</ul>
-    <p class="sub">‘접근 해제’는 서버를 나간 사람을 정리할 때 써요. 해제하면 이 목록에서 사라지고, 아직 서버에 있는 사람은 다시 로그인하면 돌아와요.</p></div></main>`;
-  app.querySelectorAll("button[data-id]").forEach(b => b.onclick = async () => {
+  const exp = p =▸ !p.verified_at || Date.now() - Date.parse(p.verified_at) ▸ 30 * 864e5;
+  const rows = data.sort((a, b) =▸ rank[a.role] - rank[b.role]);
+  app.innerHTML = `<main class="one"▸<div▸<h1▸운영진 관리</h1▸
+    <p class="sub"▸운영진은 문서 삭제, 이전 버전 복구, 이력 삭제를 할 수 있어요.</p▸
+    <ul class="list"▸${rows.map(p =▸ `<li▸<span▸${esc(p.nickname)} <span class="sub"▸${label[p.role] || p.role}${p.is_member ? (exp(p) ? " · 확인 만료" : "") : " · 접근 안 됨"}</span▸</span▸<span class="acts"▸${p.id === session.user.id || p.role === "admin" ? "" : `<button data-id="${p.id}" data-do="${p.role === "staff" ? "member" : "staff"}"▸${p.role === "staff" ? "운영진 해제" : "운영진 지정"}</button▸${p.is_member ? ` <button data-id="${p.id}" data-off="1"▸접근 해제</button▸` : ""}`}</span▸</li▸`).join("")}</ul▸
+    <p class="sub"▸‘접근 해제’는 서버를 나간 사람을 정리할 때 써요. 해제하면 이 목록에서 사라지고, 아직 서버에 있는 사람은 다시 로그인하면 돌아와요.</p▸</div▸</main▸`;
+  app.querySelectorAll("button[data-id]").forEach(b =▸ b.onclick = async () =▸ {
     if (b.dataset.off && !confirm("이 사람의 접근을 해제할까요?")) return;
     const { error: e } = await db.from("profiles").update(b.dataset.off ? { is_member: false } : { role: b.dataset.do }).eq("id", b.dataset.id);
     if (e) alert("처리하지 못했어요: " + e.message); else adminPage();
@@ -423,53 +423,53 @@ async function adminPage(){
 }
 const CATS = ["인물","별명","사건 및 일화","유행어 및 밈","동아리 역사","장소","프로젝트","기타"];
 const PRESETS = { "인물": ["별명", "합류 시기", "주요 활동"], "별명": ["대상", "유래"], "사건 및 일화": ["일시", "장소", "관련 인물"], "유행어 및 밈": ["유래", "처음 등장", "관련 인물"], "동아리 역사": ["시기", "관련 인물"], "장소": ["위치", "용도"], "프로젝트": ["기간", "참여자", "결과물"], "기타": [] };
-const TB = [["h2","제목","제목"],["h3","소제목","소제목"],["h4","세부 제목","세부"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["wiki","다른 문서로 연결","문서 링크"],["tbl","표 넣기","표"],["addrow","아래에 행 추가","행 +",1],["addcol","오른쪽에 열 추가","열 +",1],["delrow","현재 행 삭제","행 −",1],["delcol","현재 열 삭제","열 −",1],["deltbl","표 삭제","표 삭제",1]];
-async function waitEditor(){ for (let i = 0; i < 100 && !window.createEditor; i++) await new Promise(r => setTimeout(r, 100)); if (!window.createEditor) throw new Error("편집기를 불러오지 못했어요. 새로고침해 주세요."); }
+const TB = [["h2","제목","제목"],["h3","소제목","소제목"],["h4","세부 제목","세부"],["bold","굵게","<b▸B</b▸"],["italic","기울임","<i▸I</i▸"],["strike","취소선","<s▸S</s▸"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["wiki","다른 문서로 연결","문서 링크"],["tbl","표 넣기","표"],["addrow","아래에 행 추가","행 +",1],["addcol","오른쪽에 열 추가","열 +",1],["delrow","현재 행 삭제","행 −",1],["delcol","현재 열 삭제","열 −",1],["deltbl","표 삭제","표 삭제",1]];
+async function waitEditor(){ for (let i = 0; i < 100 && !window.createEditor; i++) await new Promise(r =▸ setTimeout(r, 100)); if (!window.createEditor) throw new Error("편집기를 불러오지 못했어요. 새로고침해 주세요."); }
 async function editPage(title, secIdx){
   const { data: d } = await db.from("documents").select("id,title,category,current_revision_id").eq("title", title).eq("is_deleted", false).maybeSingle();
   const secK = secIdx ? +secIdx : 0;
   let nodes = [{ type: "paragraph" }], imgSrc = "", rows = [], range = null, headSnap = null;
   if (d?.current_revision_id) {
     const { data: r } = await db.from("revisions").select("content").eq("id", d.current_revision_id).maybeSingle();
-    if (r) { nodes = r.content.content || [{ type: "paragraph" }]; imgSrc = r.content.image?.src || ""; rows = (r.content.infobox?.rows || []).map(x => ({ k: x.k, v: x.v })); }
+    if (r) { nodes = r.content.content || [{ type: "paragraph" }]; imgSrc = r.content.image?.src || ""; rows = (r.content.infobox?.rows || []).map(x =▸ ({ k: x.k, v: x.v })); }
   }
   if (secK) {
     range = d && sectionRange(nodes, secK);
-    if (!range) { app.innerHTML = `<main class="one"><div>이 문단을 찾을 수 없어요. 문서를 다시 열어 주세요.</div></main>`; return; }
+    if (!range) { app.innerHTML = `<main class="one"▸<div▸이 문단을 찾을 수 없어요. 문서를 다시 열어 주세요.</div▸</main▸`; return; }
     headSnap = headText(nodes[range[0]]);
     nodes = nodes.slice(range[0], range[1]);
-  } else if (!rows.length) rows = (PRESETS[d?.category || "기타"] || []).map(k => ({ k, v: "" }));
-  try { await waitEditor(); } catch (e) { app.innerHTML = `<main class="one"><div>${esc(e.message)}</div></main>`; return; }
+  } else if (!rows.length) rows = (PRESETS[d?.category || "기타"] || []).map(k =▸ ({ k, v: "" }));
+  try { await waitEditor(); } catch (e) { app.innerHTML = `<main class="one"▸<div▸${esc(e.message)}</div▸</main▸`; return; }
   const back = "#/w/" + encodeURIComponent(title);
   const top = secK
-    ? `<p class="sub">‘${esc(headSnap)}’ 문단만 편집해요. <a href="#/edit/${encodeURIComponent(title)}">문서 전체 편집</a></p>`
-    : `<p><label class="sub">분류 <select id="cat">${CATS.map(c => `<option${(d?.category || "기타") === c ? " selected" : ""}>${c}</option>`).join("")}</select></label></p>
-    <div class="ibedit"><b>소개란</b> <span class="sub">문서 오른쪽 위에 표로 보여요. 분류를 고르면 기본 항목이 채워지고, 항목은 자유롭게 바꿀 수 있어요.</span>
-      <div class="slotrow"><button type="button" class="slot" id="slot" aria-label="대표 이미지 추가"></button>
-        <div class="sub"><b>대표 이미지 (문서당 1장)</b><br>jpg · png · webp · gif, 최대 2MB<br>큰 사진은 자동으로 줄여서 올려요.<br><span id="imsg"></span><span id="imact"></span></div></div>
-      <div id="ibrows"></div><button type="button" id="ibadd">+ 항목 추가</button></div>
-    <p class="sub">첫 문단은 문서 소개로 써 주세요. 제목을 넣으면 소개 아래에 목차가 자동으로 만들어져요.</p>`;
-  app.innerHTML = `<main class="one"><div>
-    <h1>${esc(title)} <span class="sub">${d ? "편집" : "새 문서"}</span></h1>
+    ? `<p class="sub"▸‘${esc(headSnap)}’ 문단만 편집해요. <a href="#/edit/${encodeURIComponent(title)}"▸문서 전체 편집</a▸</p▸`
+    : `<p▸<label class="sub"▸분류 <select id="cat"▸${CATS.map(c =▸ `<option${(d?.category || "기타") === c ? " selected" : ""}▸${c}</option▸`).join("")}</select▸</label▸</p▸
+    <div class="ibedit"▸<b▸소개란</b▸ <span class="sub"▸문서 오른쪽 위에 표로 보여요. 분류를 고르면 기본 항목이 채워지고, 항목은 자유롭게 바꿀 수 있어요.</span▸
+      <div class="slotrow"▸<button type="button" class="slot" id="slot" aria-label="대표 이미지 추가"▸</button▸
+        <div class="sub"▸<b▸대표 이미지 (문서당 1장)</b▸<br▸jpg · png · webp · gif, 최대 2MB<br▸큰 사진은 자동으로 줄여서 올려요.<br▸<span id="imsg"▸</span▸<span id="imact"▸</span▸</div▸</div▸
+      <div id="ibrows"▸</div▸<button type="button" id="ibadd"▸+ 항목 추가</button▸</div▸
+    <p class="sub"▸첫 문단은 문서 소개로 써 주세요. 제목을 넣으면 소개 아래에 목차가 자동으로 만들어져요.</p▸`;
+  app.innerHTML = `<main class="one"▸<div▸
+    <h1▸${esc(title)} <span class="sub"▸${d ? "편집" : "새 문서"}</span▸</h1▸
     ${top}
-    <div class="tb" id="tb">${TB.map(([k, t, l, tt]) => `<button type="button" data-k="${k}" ${tt ? 'data-t="1" hidden' : ""} title="${t}" aria-label="${t}">${l}</button>`).join("")}</div>
-    <div id="ed"></div>
-    <p class="sub">실행 취소는 Ctrl+Z, 다시 실행은 Ctrl+Shift+Z예요. 본문에서 마우스 오른쪽 버튼을 누르면 링크 메뉴가 떠요.</p>
-    <p><input type="text" id="sum" maxlength="100" placeholder="수정 요약 (선택)" style="width:100%"></p>
-    <p><button class="primary" id="save">저장</button> <a class="btn" href="${back}">취소</a> <span class="sub" id="msg"></span></p></div></main>
-    <div class="pop" id="wp" hidden><b class="sub">문서 링크</b><input type="text" id="wt" list="wl" placeholder="연결할 문서 제목" style="width:100%;margin:6px 0" autocomplete="off"><datalist id="wl"></datalist><button type="button" class="primary" id="wok">넣기</button> <span class="sub">[[문서 제목]]을 직접 입력해도 돼요.</span></div>
-    <div class="cm" id="cm" hidden><button type="button" data-c="link">링크 넣기</button><button type="button" data-c="wiki">문서 링크 넣기</button></div>`;
+    <div class="tb" id="tb"▸${TB.map(([k, t, l, tt]) =▸ `<button type="button" data-k="${k}" ${tt ? 'data-t="1" hidden' : ""} title="${t}" aria-label="${t}"▸${l}</button▸`).join("")}</div▸
+    <div id="ed"▸</div▸
+    <p class="sub"▸실행 취소는 Ctrl+Z, 다시 실행은 Ctrl+Shift+Z예요. 본문에서 마우스 오른쪽 버튼을 누르면 링크 메뉴가 떠요.</p▸
+    <p▸<input type="text" id="sum" maxlength="100" placeholder="수정 요약 (선택)" style="width:100%"▸</p▸
+    <p▸<button class="primary" id="save"▸저장</button▸ <a class="btn" href="${back}"▸취소</a▸ <span class="sub" id="msg"▸</span▸</p▸</div▸</main▸
+    <div class="pop" id="wp" hidden▸<b class="sub"▸문서 링크</b▸<input type="text" id="wt" list="wl" placeholder="연결할 문서 제목" style="width:100%;margin:6px 0" autocomplete="off"▸<datalist id="wl"▸</datalist▸<button type="button" class="primary" id="wok"▸넣기</button▸ <span class="sub"▸[[문서 제목]]을 직접 입력해도 돼요.</span▸</div▸
+    <div class="cm" id="cm" hidden▸<button type="button" data-c="link"▸링크 넣기</button▸<button type="button" data-c="wiki"▸문서 링크 넣기</button▸</div▸`;
 
   if (!secK) {
     // 대표 이미지 칸
     const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/jpeg,image/png,image/webp,image/gif";
-    const drawSlot = () => {
-      $("#slot").innerHTML = imgSrc ? `<img src="${esc(imgSrc)}" alt="대표 이미지">` : "+";
-      $("#imact").innerHTML = imgSrc ? `<a href="#" data-i="swap">바꾸기</a> · <a href="#" data-i="del">삭제</a>` : "";
+    const drawSlot = () =▸ {
+      $("#slot").innerHTML = imgSrc ? `<img src="${esc(imgSrc)}" alt="대표 이미지"▸` : "+";
+      $("#imact").innerHTML = imgSrc ? `<a href="#" data-i="swap"▸바꾸기</a▸ · <a href="#" data-i="del"▸삭제</a▸` : "";
     };
-    $("#slot").onclick = () => fi.click();
-    $("#imact").onclick = e => { const a = e.target.closest("[data-i]"); if (!a) return; e.preventDefault(); if (a.dataset.i === "swap") fi.click(); else { imgSrc = ""; drawSlot(); } };
-    fi.onchange = async () => {
+    $("#slot").onclick = () =▸ fi.click();
+    $("#imact").onclick = e =▸ { const a = e.target.closest("[data-i]"); if (!a) return; e.preventDefault(); if (a.dataset.i === "swap") fi.click(); else { imgSrc = ""; drawSlot(); } };
+    fi.onchange = async () =▸ {
       const f = fi.files[0]; fi.value = ""; if (!f) return;
       $("#imsg").textContent = "올리는 중… ";
       try { imgSrc = await uploadImage(f); $("#imsg").textContent = ""; drawSlot(); }
@@ -477,37 +477,37 @@ async function editPage(title, secIdx){
     };
     drawSlot();
     // 소개란 항목
-    const drawRows = () => { $("#ibrows").innerHTML = rows.map((r, i) => `<div class="ibr" data-i="${i}"><input type="text" class="k" maxlength="20" placeholder="항목" value="${esc(r.k)}"><input type="text" class="v" maxlength="200" placeholder="내용 ([[문서]]로 링크 가능)" value="${esc(r.v)}"><button type="button" class="x" aria-label="항목 삭제">×</button></div>`).join(""); };
+    const drawRows = () =▸ { $("#ibrows").innerHTML = rows.map((r, i) =▸ `<div class="ibr" data-i="${i}"▸<input type="text" class="k" maxlength="20" placeholder="항목" value="${esc(r.k)}"▸<input type="text" class="v" maxlength="200" placeholder="내용 ([[문서]]로 링크 가능)" value="${esc(r.v)}"▸<button type="button" class="x" aria-label="항목 삭제"▸×</button▸</div▸`).join(""); };
     drawRows();
-    $("#ibrows").oninput = e => { const row = e.target.closest(".ibr"); if (!row) return; rows[+row.dataset.i][e.target.classList.contains("k") ? "k" : "v"] = e.target.value; };
-    $("#ibrows").onclick = e => { const x = e.target.closest(".x"); if (!x) return; rows.splice(+x.closest(".ibr").dataset.i, 1); drawRows(); };
-    $("#ibadd").onclick = () => { rows.push({ k: "", v: "" }); drawRows(); $("#ibrows").querySelector(".ibr:last-child .k").focus(); };
-    $("#cat").onchange = () => { if (rows.every(r => !r.v.trim())) { rows = (PRESETS[$("#cat").value] || []).map(k => ({ k, v: "" })); drawRows(); } };
+    $("#ibrows").oninput = e =▸ { const row = e.target.closest(".ibr"); if (!row) return; rows[+row.dataset.i][e.target.classList.contains("k") ? "k" : "v"] = e.target.value; };
+    $("#ibrows").onclick = e =▸ { const x = e.target.closest(".x"); if (!x) return; rows.splice(+x.closest(".ibr").dataset.i, 1); drawRows(); };
+    $("#ibadd").onclick = () =▸ { rows.push({ k: "", v: "" }); drawRows(); $("#ibrows").querySelector(".ibr:last-child .k").focus(); };
+    $("#cat").onchange = () =▸ { if (rows.every(r =▸ !r.v.trim())) { rows = (PRESETS[$("#cat").value] || []).map(k =▸ ({ k, v: "" })); drawRows(); } };
   }
 
   // 편집기
-  const mark = () => app.querySelectorAll("#tb [data-k]").forEach(b => {
+  const mark = () =▸ app.querySelectorAll("#tb [data-k]").forEach(b =▸ {
     const k = b.dataset.k, a = { h2: ["heading", { level: 2 }], h3: ["heading", { level: 3 }], h4: ["heading", { level: 4 }], bold: ["bold"], italic: ["italic"], strike: ["strike"], bullet: ["bulletList"], ordered: ["orderedList"], quote: ["blockquote"], link: ["link"] }[k];
     b.classList.toggle("on", !!a && ed.isActive(...a));
     if (b.dataset.t) b.hidden = !ed.isActive("table");
   });
   const ed = window.createEditor($("#ed"), { type: "doc", content: nodes }, mark);
-  const docJson = () => {
+  const docJson = () =▸ {
     const j = ed.getJSON();
     if (imgSrc) j.image = { src: imgSrc };
-    const rr = rows.map(r => ({ k: r.k.trim(), v: r.v.trim() })).filter(r => r.k && r.v);
+    const rr = rows.map(r =▸ ({ k: r.k.trim(), v: r.v.trim() })).filter(r =▸ r.k && r.v);
     if (rr.length) j.infobox = { rows: rr };
     return j;
   };
 
   // 문서 링크 입력창 (툴바 버튼이나 오른쪽 클릭 메뉴에서 열려요)
   let tm;
-  $("#wt").oninput = () => { clearTimeout(tm); tm = setTimeout(async () => {
+  $("#wt").oninput = () =▸ { clearTimeout(tm); tm = setTimeout(async () =▸ {
     const q = $("#wt").value.trim().replace(/[%_,()]/g, ""); if (!q) return;
     const { data } = await db.from("documents").select("title").eq("is_deleted", false).ilike("title", `%${q}%`).limit(8);
-    $("#wl").innerHTML = (data || []).map(r => `<option value="${esc(r.title)}">`).join("");
+    $("#wl").innerHTML = (data || []).map(r =▸ `<option value="${esc(r.title)}"▸`).join("");
   }, 200); };
-  const showWiki = (x, y) => {
+  const showWiki = (x, y) =▸ {
     const { from, to, empty } = ed.state.selection, wp = $("#wp");
     const sel = empty ? "" : ed.state.doc.textBetween(from, to, " ").trim();
     $("#wt").value = sel.length <= 100 ? sel : "";
@@ -515,19 +515,19 @@ async function editPage(title, secIdx){
     wp.style.left = Math.max(8, Math.min(x, innerWidth - wp.offsetWidth - 8)) + "px";
     wp.style.top = Math.max(8, Math.min(y, innerHeight - wp.offsetHeight - 8)) + "px";
     if (sel) $("#wt").oninput();
-    setTimeout(() => $("#wt").focus(), 120);
+    setTimeout(() =▸ $("#wt").focus(), 120);
   };
-  const putWiki = () => { const t = $("#wt").value.trim(); if (!t) return; ed.chain().focus().insertContent({ type: "wikiLink", attrs: { title: t } }).run(); $("#wt").value = ""; $("#wp").hidden = true; };
+  const putWiki = () =▸ { const t = $("#wt").value.trim(); if (!t) return; ed.chain().focus().insertContent({ type: "wikiLink", attrs: { title: t } }).run(); $("#wt").value = ""; $("#wp").hidden = true; };
   $("#wok").onclick = putWiki;
-  $("#wt").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); putWiki(); } };
+  $("#wt").onkeydown = e =▸ { if (e.key === "Enter") { e.preventDefault(); putWiki(); } };
 
   const run = {
-    h2: c => c.toggleHeading({ level: 2 }), h3: c => c.toggleHeading({ level: 3 }), h4: c => c.toggleHeading({ level: 4 }), bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(),
-    bullet: c => c.toggleBulletList(), ordered: c => c.toggleOrderedList(), quote: c => c.toggleBlockquote(),
-    tbl: c => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
-    addrow: c => c.addRowAfter(), addcol: c => c.addColumnAfter(), delrow: c => c.deleteRow(), delcol: c => c.deleteColumn(), deltbl: c => c.deleteTable(),
-    wiki: c => { const r = $("#tb [data-k=wiki]").getBoundingClientRect(); showWiki(r.left, r.bottom + 6); return c; },
-    link: c => {
+    h2: c =▸ c.toggleHeading({ level: 2 }), h3: c =▸ c.toggleHeading({ level: 3 }), h4: c =▸ c.toggleHeading({ level: 4 }), bold: c =▸ c.toggleBold(), italic: c =▸ c.toggleItalic(), strike: c =▸ c.toggleStrike(),
+    bullet: c =▸ c.toggleBulletList(), ordered: c =▸ c.toggleOrderedList(), quote: c =▸ c.toggleBlockquote(),
+    tbl: c =▸ c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+    addrow: c =▸ c.addRowAfter(), addcol: c =▸ c.addColumnAfter(), delrow: c =▸ c.deleteRow(), delcol: c =▸ c.deleteColumn(), deltbl: c =▸ c.deleteTable(),
+    wiki: c =▸ { const r = $("#tb [data-k=wiki]").getBoundingClientRect(); showWiki(r.left, r.bottom + 6); return c; },
+    link: c =▸ {
       const cur = ed.getAttributes("link").href || "https://";
       const u = prompt("연결할 주소를 입력하세요. 비우면 링크가 해제돼요.", cur);
       if (u === null) return c;
@@ -536,24 +536,24 @@ async function editPage(title, secIdx){
       return c.extendMarkRange("link").setLink({ href: u.trim() });
     }
   };
-  $("#tb").onmousedown = e => e.preventDefault();
-  $("#tb").onclick = e => { const b = e.target.closest("[data-k]"); if (b) run[b.dataset.k](ed.chain().focus()).run(); };
+  $("#tb").onmousedown = e =▸ e.preventDefault();
+  $("#tb").onclick = e =▸ { const b = e.target.closest("[data-k]"); if (b) run[b.dataset.k](ed.chain().focus()).run(); };
 
   // 오른쪽 클릭 메뉴
   const cm = $("#cm");
-  $("#ed").oncontextmenu = e => {
+  $("#ed").oncontextmenu = e =▸ {
     e.preventDefault();
     cm.hidden = false;
     cm.style.left = Math.max(8, Math.min(e.clientX, innerWidth - cm.offsetWidth - 8)) + "px";
     cm.style.top = Math.max(8, Math.min(e.clientY, innerHeight - cm.offsetHeight - 8)) + "px";
     cm.dataset.x = e.clientX; cm.dataset.y = e.clientY;
   };
-  cm.onmousedown = e => e.preventDefault();
-  cm.onclick = e => { const b = e.target.closest("[data-c]"); if (!b) return; cm.hidden = true; if (b.dataset.c === "link") run.link(ed.chain().focus()).run(); else showWiki(+cm.dataset.x, +cm.dataset.y); };
-  document.onmousedown = e => { const c = $("#cm"), w = $("#wp"); if (c && !e.target.closest("#cm")) c.hidden = true; if (w && !e.target.closest("#wp")) w.hidden = true; };
-  document.onkeydown = e => { if (e.key === "Escape") { const c = $("#cm"), w = $("#wp"); if (c) c.hidden = true; if (w) w.hidden = true; } };
+  cm.onmousedown = e =▸ e.preventDefault();
+  cm.onclick = e =▸ { const b = e.target.closest("[data-c]"); if (!b) return; cm.hidden = true; if (b.dataset.c === "link") run.link(ed.chain().focus()).run(); else showWiki(+cm.dataset.x, +cm.dataset.y); };
+  document.onmousedown = e =▸ { const c = $("#cm"), w = $("#wp"); if (c && !e.target.closest("#cm")) c.hidden = true; if (w && !e.target.closest("#wp")) w.hidden = true; };
+  document.onkeydown = e =▸ { if (e.key === "Escape") { const c = $("#cm"), w = $("#wp"); if (c) c.hidden = true; if (w) w.hidden = true; } };
 
-  $("#save").onclick = async () => {
+  $("#save").onclick = async () =▸ {
     const btn = $("#save"), msg = $("#msg"); btn.disabled = true; msg.textContent = "저장 중…";
     try {
       const sum = $("#sum").value.trim() || (secK ? `${headSnap} 문단 편집` : null), uid = session.user.id;
@@ -604,15 +604,15 @@ async function route(){
   if (h === "/random") return randomPage();
   return recentPage(10, "대림위키에 오신 걸 환영해요");
 }
-$("#nd").onclick = e => { e.preventDefault(); const t = (prompt("새 문서 제목을 입력하세요") || "").trim(); if (t) location.hash = "#/w/" + encodeURIComponent(t); };
-$("#sf").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim(); if (q) location.hash = "#/search/" + encodeURIComponent(q); };
+$("#nd").onclick = e =▸ { e.preventDefault(); const t = (prompt("새 문서 제목을 입력하세요") || "").trim(); if (t) location.hash = "#/w/" + encodeURIComponent(t); };
+$("#sf").onsubmit = e =▸ { e.preventDefault(); const q = $("#q").value.trim(); if (q) location.hash = "#/search/" + encodeURIComponent(q); };
 window.addEventListener("hashchange", route);
-db.auth.onAuthStateChange((_e, s) => {
-  setTimeout(() => boot(s), 0);
+db.auth.onAuthStateChange((_e, s) =▸ {
+  setTimeout(() =▸ boot(s), 0);
   if (location.search.includes("code=")) history.replaceState(null, "", location.pathname + location.hash);
 });
-</script>
-<script type="module">
+</script▸
+<script type="module"▸
 import { Editor, Node as TNode } from "https://esm.sh/@tiptap/core@2.10.4";
 import StarterKit from "https://esm.sh/@tiptap/starter-kit@2.10.4";
 import Image from "https://esm.sh/@tiptap/extension-image@2.10.4";
@@ -624,7 +624,7 @@ import TableCell from "https://esm.sh/@tiptap/extension-table-cell@2.10.4";
 const WikiLink = TNode.create({
   name: "wikiLink", group: "inline", inline: true, atom: true, selectable: true,
   addAttributes() { return { title: { default: "" } }; },
-  parseHTML() { return [{ tag: "a[data-wiki]", getAttrs: el => ({ title: el.getAttribute("data-wiki") }) }]; },
+  parseHTML() { return [{ tag: "a[data-wiki]", getAttrs: el =▸ ({ title: el.getAttribute("data-wiki") }) }]; },
   renderHTML({ node }) { return ["a", { "data-wiki": node.attrs.title, class: "wl" }, node.attrs.title]; }
 });
 // 본문에 [[문서 제목]]을 입력하면 문서 링크로 바꿔요 (한글 입력 중에도 동작)
@@ -637,14 +637,14 @@ function convertWikiSyntax(editor) {
   const to = $from.pos, from = to - m[0].length;
   editor.chain().deleteRange({ from, to }).insertContentAt(from, { type: "wikiLink", attrs: { title: m[1].trim() } }).run();
 }
-window.createEditor = (element, content, onChange) => new Editor({
+window.createEditor = (element, content, onChange) =▸ new Editor({
   element, content,
   extensions: [StarterKit.configure({ heading: { levels: [2, 3, 4] } }), Image.configure({ inline: false }), Link.configure({ openOnClick: false, protocols: ["http", "https"] }),
     Table.configure({ resizable: false }), TableRow, TableHeader, TableCell, WikiLink],
   onTransaction: onChange,
-  onUpdate: ({ editor }) => convertWikiSyntax(editor),
+  onUpdate: ({ editor }) =▸ convertWikiSyntax(editor),
   editorProps: { attributes: { "aria-label": "문서 내용" } }
 });
-</script>
-</body>
-</html>
+</script▸
+</body▸
+</html▸
