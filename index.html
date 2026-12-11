@@ -191,10 +191,10 @@ function renderHeading(n, toc){
   toc.push({ id, lv, num, n: toc.length + 1, text: (n.content || []).map(c => c.text || "").join("") });
   const inner = (n.content || []).map(c => renderNode(c, toc)).join("");
   const ed = SECTION_EDIT ? `<span class="se">[<a href="#/edit/${encodeURIComponent(SECTION_EDIT)}?s=${toc.length}">편집</a>]</span>` : "";
-  return `<h${lv} id="${id}"><button type="button" class="fold" aria-expanded="true" aria-label="이 문단 접기/펼치기">▾</button><a class="hn" href="#" data-go="toc-box">${num}.</a> ${inner}${ed}</h${lv}>`;
+  return `<h${lv} id="${id}"><button type="button" class="fold" aria-expanded="true" aria-label="이 문단 접기/펼치기">⋁</button><a class="hn" href="#" data-go="toc-box">${num}.</a> ${inner}${ed}</h${lv}>`;
 }
 function tocHtml(toc){
-  return `<nav class="toc" id="toc-box"><div class="toc-h"><b>목차</b><button type="button" class="tg" data-tg="all" aria-expanded="true" aria-label="목차 접기/펼치기">▾</button></div><ul class="toc-l">${toc.map(t => `<li class="l${t.lv}"><a href="#" data-go="${t.id}"><span class="tn">${t.num}.</span> ${esc(t.text)}</a></li>`).join("")}</ul></nav>`;
+  return `<nav class="toc" id="toc-box"><div class="toc-h"><b>목차</b><button type="button" class="tg" data-tg="all" aria-expanded="true" aria-label="목차 접기/펼치기">⋁</button></div><ul class="toc-l">${toc.map(t => `<li class="l${t.lv}"><a href="#" data-go="${t.id}"><span class="tn">${t.num}.</span> ${esc(t.text)}</a></li>`).join("")}</ul></nav>`;
 }
 function renderDoc(content, editTitle){
   const toc = [], nodes = content.content || [];
@@ -224,8 +224,8 @@ function bindDoc(){
       } else el.hidden = below !== null;
     });
   };
-  const flip = b => { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "▾" : "▸"; return open; };
-  const expandAll = () => { bodyEl?.querySelectorAll("button.fold").forEach(b => { b.setAttribute("aria-expanded", "true"); b.textContent = "▾"; }); refresh(); };
+  const flip = b => { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "⋁" : ">"; return open; };
+  const expandAll = () => { bodyEl?.querySelectorAll("button.fold").forEach(b => { b.setAttribute("aria-expanded", "true"); b.textContent = "⋁"; }); refresh(); };
   app.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.go !== "toc-box") expandAll(); document.getElementById(a.dataset.go)?.scrollIntoView({ behavior: "smooth" }); });
   bodyEl?.querySelectorAll("button.fold").forEach(b => b.onclick = () => { flip(b); refresh(); });
   const tg = $('#toc-box [data-tg="all"]');
@@ -248,7 +248,7 @@ function renderAuth(){
   if (!session) { el.innerHTML = `<button id="login">디스코드로 로그인</button>`; $("#login").onclick = login; }
   else {
     const m = session.user.user_metadata || {};
-    el.innerHTML = `<button class="user" id="um" aria-haspopup="true" aria-expanded="false">${esc(m.custom_claims?.global_name || m.full_name || "멤버")} ▾</button><div class="menu" id="umenu" hidden>${myRole === "admin" ? `<a href="#/admin">운영진 관리</a>` : ""}<button id="logout">로그아웃</button></div>`;
+    el.innerHTML = `<button class="user" id="um" aria-haspopup="true" aria-expanded="false">${esc(m.custom_claims?.global_name || m.full_name || "멤버")} ⋁</button><div class="menu" id="umenu" hidden>${myRole === "admin" ? `<a href="#/admin">운영진 관리</a>` : ""}<button id="logout">로그아웃</button></div>`;
     const um = $("#um"), menu = $("#umenu");
     const close = () => { menu.hidden = true; um.setAttribute("aria-expanded", "false"); };
     um.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; um.setAttribute("aria-expanded", String(!menu.hidden)); };
