@@ -40,6 +40,10 @@ blockquote{margin:12px 0;padding:6px 14px;border-left:4px solid var(--line);back
 .meta{color:var(--sub);font-size:13px;border-top:1px solid var(--line);margin-top:36px;padding-top:10px}
 ul.list{list-style:none;padding:0}ul.list li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
 .sub{color:var(--sub);font-size:13px}
+article img,#ed img{max-width:100%;max-height:480px;border-radius:4px;display:block;margin:10px 0}
+.ProseMirror-selectednode{outline:2px solid var(--brand)}
+.note{background:var(--soft);border-left:4px solid var(--brand);padding:8px 14px;margin:12px 0}
+li .acts{white-space:nowrap}
 a.btn,button.primary{display:inline-block;font:inherit;padding:5px 12px;border:1px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink)}
 a.btn:hover{text-decoration:none;background:var(--line)}
 a.btn.primary,button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
@@ -72,6 +76,10 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType:
 const $ = s => document.querySelector(s);
 const app = $("#app");
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const IMG_BASE = "https://esudmgnymlnrtngthqov.supabase.co/storage/v1/object/public/wiki-images/";
+const fmt = t => new Date(t).toLocaleString("ko-KR");
+let myRole = "member";
+const isStaff = () => myRole === "staff" || myRole === "admin";
 let session = null, member = null, verifyError = "";
 
 // ---- 본문 렌더링 (편집기에서 저장한 내용을 화면에 그림) ----
@@ -101,6 +109,7 @@ function renderNode(n, toc){
     case "listItem": return `<li>${kids()}</li>`;
     case "blockquote": return `<blockquote>${kids()}</blockquote>`;
     case "hardBreak": return "<br>";
+    case "image": { const u = n.attrs?.src || ""; return u.startsWith(IMG_BASE) ? `<img src="${esc(u)}" alt="${esc(n.attrs?.alt)}" loading="lazy">` : ""; }
     default: return kids();
   }
 }
@@ -157,7 +166,7 @@ async function docPage(title){
   const tocHtml = toc.length ? `<aside class="toc"><b>목차</b>${toc.map(t => `<a class="l${t.lv}" href="#" data-t="${t.id}">${esc(t.text)}</a>`).join("")}</aside>` : "";
   app.innerHTML = `<main><article>
     <h1>${esc(d.title)}</h1>
-    <div class="tabs"><a class="btn" href="#/edit/${encodeURIComponent(d.title)}">편집</a><button disabled title="다음 단계에서 열려요">역사</button><span class="sub" style="align-self:center">${esc(d.category)}</span></div>
+    <div class="tabs"><a class="btn" href="#/edit/${encodeURIComponent(d.title)}">편집</a><a class="btn" href="#/history/${encodeURIComponent(d.title)}">역사</a><span class="sub" style="align-self:center">${esc(d.category)}</span></div>
     ${body || `<p class="sub">내용이 비어 있어요.</p>`}
     <div class="meta">최초 작성 ${esc(d.creator?.nickname || "알 수 없음")} · 최근 수정 ${esc(d.updater?.nickname || "알 수 없음")} (${new Date(d.updated_at).toLocaleString("ko-KR")})</div>
   </article>${tocHtml}</main>`;
@@ -169,7 +178,8 @@ function blockedPage(){
   $("#l3").onclick = async () => { await db.auth.signOut(); login(); };
 }
 async function getMember(id){
-  const { data } = await db.from("profiles").select("is_member").eq("id", id).maybeSingle();
+  const { data } = await db.from("profiles").select("is_member,role").eq("id", id).maybeSingle();
+  myRole = data?.role || "member";
   return !!data?.is_member;
 }
 let busy = false;
@@ -190,8 +200,61 @@ async function boot(s){
     member = ok; route();
   } finally { busy = false; }
 }
+async function uploadImage(file){
+  if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error("jpg, png, webp, gif 파일만 올릴 수 있어요.");
+  const bmp = await createImageBitmap(file);
+  const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(bmp.width * sc); cv.height = Math.round(bmp.height * sc);
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  const blob = await new Promise(r => cv.toBlob(r, "image/webp", 0.85));
+  if (!blob) throw new Error("이미지를 변환하지 못했어요.");
+  const path = `${session.user.id}/${crypto.randomUUID()}.${blob.type === "image/webp" ? "webp" : "png"}`;
+  const { error } = await db.storage.from("wiki-images").upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
+  if (error) throw error;
+  return db.storage.from("wiki-images").getPublicUrl(path).data.publicUrl;
+}
+async function restoreRev(id){
+  const { data: r } = await db.from("revisions").select("content,document_id,created_at").eq("id", id).single();
+  if (!confirm(`${fmt(r.created_at)} 버전으로 복구할까요?\n지금까지의 이력은 그대로 남아요.`)) return false;
+  const uid = session.user.id;
+  const { data: nr, error } = await db.from("revisions").insert({ document_id: r.document_id, content: r.content, summary: `${fmt(r.created_at)} 버전으로 복구`, author_id: uid }).select("id").single();
+  if (error) throw error;
+  const { error: e2 } = await db.from("documents").update({ current_revision_id: nr.id, updated_by: uid, updated_at: new Date().toISOString() }).eq("id", r.document_id);
+  if (e2) throw e2;
+  return true;
+}
+async function historyPage(title){
+  const { data: d } = await db.from("documents").select("id,title,current_revision_id").eq("title", title).maybeSingle();
+  if (!d) { app.innerHTML = `<main class="one"><div>문서를 찾을 수 없어요.</div></main>`; return; }
+  const { data: rows, error } = await db.from("revisions").select("id,summary,created_at,author:profiles!revisions_author_id_fkey(nickname)").eq("document_id", d.id).order("created_at", { ascending: false }).limit(100);
+  const staff = isStaff();
+  app.innerHTML = `<main class="one"><div><h1>${esc(title)} <span class="sub">수정 이력</span></h1>
+    <div class="tabs"><a class="btn" href="#/w/${encodeURIComponent(title)}">문서로 돌아가기</a></div>
+    ${error ? esc(error.message) : `<ul class="list">${rows.map(r => `<li><span><a href="#/rev/${r.id}">${fmt(r.created_at)}</a> ${esc(r.author?.nickname || "알 수 없음")} <span class="sub">${esc(r.summary || "")}</span>${r.id === d.current_revision_id ? ' <b class="sub">현재</b>' : ""}</span>${staff && r.id !== d.current_revision_id ? `<span class="acts"><button data-a="restore" data-r="${r.id}">복구</button> <button data-a="del" data-r="${r.id}">삭제</button></span>` : ""}</li>`).join("")}</ul>`}</div></main>`;
+  app.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => {
+    try {
+      if (b.dataset.a === "restore") { if (await restoreRev(b.dataset.r)) location.hash = "#/w/" + encodeURIComponent(title); }
+      else if (confirm("이 버전을 이력에서 완전히 삭제할까요?\n삭제하면 되돌릴 수 없어요.")) {
+        const { error: e } = await db.from("revisions").delete().eq("id", b.dataset.r);
+        if (e) throw e; historyPage(title);
+      }
+    } catch (e) { alert("처리하지 못했어요: " + (e.message || e)); }
+  });
+}
+async function revPage(id){
+  const { data: r, error } = await db.from("revisions").select("id,content,summary,created_at,document_id,author:profiles!revisions_author_id_fkey(nickname),doc:documents(title,current_revision_id)").eq("id", id).maybeSingle();
+  if (error || !r) { app.innerHTML = `<main class="one"><div>이 버전을 찾을 수 없어요.</div></main>`; return; }
+  const t = encodeURIComponent(r.doc.title), cur = r.id === r.doc.current_revision_id;
+  app.innerHTML = `<main class="one"><article><h1>${esc(r.doc.title)}</h1>
+    <div class="note">${cur ? "현재 버전" : "이전 버전"} · ${fmt(r.created_at)} · ${esc(r.author?.nickname || "알 수 없음")}${r.summary ? " · " + esc(r.summary) : ""}</div>
+    <div class="tabs"><a class="btn" href="#/history/${t}">이력</a><a class="btn" href="#/w/${t}">현재 문서</a>${isStaff() && !cur ? `<button id="rs">이 버전으로 복구</button>` : ""}</div>
+    ${renderNode(r.content, [])}</article></main>`;
+  const rs = $("#rs");
+  if (rs) rs.onclick = async () => { try { if (await restoreRev(r.id)) location.hash = "#/w/" + t; } catch (e) { alert("복구하지 못했어요: " + (e.message || e)); } };
+}
 const CATS = ["인물","별명","사건 및 일화","유행어 및 밈","동아리 역사","장소","프로젝트","기타"];
-const TB = [["h2","소제목","제목"],["h3","작은 제목","소제목"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["undo","되돌리기","↶"],["redo","다시 실행","↷"]];
+const TB = [["h2","소제목","제목"],["h3","작은 제목","소제목"],["bold","굵게","<b>B</b>"],["italic","기울임","<i>I</i>"],["strike","취소선","<s>S</s>"],["bullet","글머리 기호","• 목록"],["ordered","번호 목록","1. 목록"],["quote","인용문","인용"],["link","링크","링크"],["image","이미지 삽입","이미지"],["undo","되돌리기","↶"],["redo","다시 실행","↷"]];
 async function waitEditor(){ for (let i = 0; i < 100 && !window.createEditor; i++) await new Promise(r => setTimeout(r, 100)); if (!window.createEditor) throw new Error("편집기를 불러오지 못했어요. 새로고침해 주세요."); }
 async function editPage(title){
   const { data: d } = await db.from("documents").select("id,title,category,current_revision_id").eq("title", title).eq("is_deleted", false).maybeSingle();
@@ -211,7 +274,15 @@ async function editPage(title){
     b.classList.toggle("on", !!a && ed.isActive(...a));
   });
   const ed = window.createEditor($("#ed"), content, mark);
+  const fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/jpeg,image/png,image/webp,image/gif";
+  fi.onchange = async () => {
+    const f = fi.files[0]; fi.value = ""; if (!f) return;
+    $("#msg").textContent = "이미지 올리는 중…";
+    try { const url = await uploadImage(f); ed.chain().focus().setImage({ src: url, alt: f.name.replace(/\.[^.]+$/, "") }).run(); $("#msg").textContent = ""; }
+    catch (e) { $("#msg").textContent = "이미지를 올리지 못했어요: " + (e.message || e); }
+  };
   const run = {
+    image: c => { fi.click(); return c; },
     h2: c => c.toggleHeading({ level: 2 }), h3: c => c.toggleHeading({ level: 3 }), bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(),
     bullet: c => c.toggleBulletList(), ordered: c => c.toggleOrderedList(), quote: c => c.toggleBlockquote(), undo: c => c.undo(), redo: c => c.redo(),
     link: c => {
@@ -251,6 +322,8 @@ async function route(){
   if (member === null) return;
   if (!member) return blockedPage();
   const h = decodeURIComponent(location.hash.slice(1)) || "/";
+  if (h.startsWith("/history/")) return historyPage(h.slice(9));
+  if (h.startsWith("/rev/")) return revPage(h.slice(5));
   if (h.startsWith("/edit/")) return editPage(h.slice(6));
   if (h.startsWith("/w/")) return docPage(h.slice(3));
   if (h.startsWith("/search/")) return searchPage(h.slice(8));
@@ -269,10 +342,11 @@ db.auth.onAuthStateChange((_e, s) => {
 <script type="module">
 import { Editor } from "https://esm.sh/@tiptap/core@2.10.4";
 import StarterKit from "https://esm.sh/@tiptap/starter-kit@2.10.4";
+import Image from "https://esm.sh/@tiptap/extension-image@2.10.4";
 import Link from "https://esm.sh/@tiptap/extension-link@2.10.4";
 window.createEditor = (element, content, onChange) => new Editor({
   element, content,
-  extensions: [StarterKit.configure({ heading: { levels: [2, 3] } }), Link.configure({ openOnClick: false, protocols: ["http", "https"] })],
+  extensions: [StarterKit.configure({ heading: { levels: [2, 3] } }), Image.configure({ inline: false }), Link.configure({ openOnClick: false, protocols: ["http", "https"] })],
   onTransaction: onChange,
   editorProps: { attributes: { "aria-label": "문서 내용" } }
 });
