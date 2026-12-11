@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>대림위키</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{--bg:#fff;--ink:#222;--sub:#6b6f76;--line:#dcdfe3;--brand:#1f5f8b;--brand-ink:#fff;--soft:#f4f6f8;--red:#c0392b}
 @media(prefers-color-scheme:dark){:root{--bg:#16181b;--ink:#e6e8ea;--sub:#9aa0a6;--line:#2c3036;--brand:#2b6f9f;--soft:#1e2125;--red:#e0675a}}
@@ -96,7 +98,7 @@ function renderAuth(){
     $("#logout").onclick = () => db.auth.signOut();
   }
 }
-function login(){ db.auth.signInWithOAuth({ provider: "discord", options: { scopes: "guilds", redirectTo: location.origin + location.pathname } }); }
+function login(){ db.auth.signInWithOAuth({ provider: "discord", options: { scopes: "identify guilds", redirectTo: location.origin + location.pathname } }); }
 
 function loginPage(){
   app.innerHTML = `<div class="center"><h1 style="border:0">대림위키</h1><p>대림동 멤버만 볼 수 있는 위키예요.</p><button id="l2">디스코드로 로그인</button></div>`;
@@ -155,8 +157,9 @@ async function boot(s){
   app.innerHTML = `<div class="center sub">멤버 확인 중…</div>`;
   let ok = await getMember(s.user.id);
   if (!ok && s.provider_token) {
-    const { error } = await db.functions.invoke("verify-member", { body: { discordToken: s.provider_token } });
+    const { data, error } = await db.functions.invoke("verify-member", { body: { discordToken: s.provider_token } });
     if (error) verifyError = error.message;
+    else if (data && !data.member && data.reason !== "not_member") verifyError = data.reason || "";
     ok = await getMember(s.user.id);
   }
   member = ok; route();
