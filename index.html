@@ -207,10 +207,10 @@ function renderHeading(n, toc){
   toc.push({ id, lv, num, n: toc.length + 1, text: (n.content || []).map(c => c.text || "").join("") });
   const inner = (n.content || []).map(c => renderNode(c, toc)).join("");
   const ed = SECTION_EDIT ? `<span class="se">[<a href="#/edit/${encodeURIComponent(SECTION_EDIT)}?s=${toc.length}">편집</a>]</span>` : "";
-  return `<h${lv} id="${id}"><button type="button" class="fold" aria-expanded="true" aria-label="이 문단 접기/펼치기">⋁</button><a class="hn" href="#" data-go="toc-box">${num}.</a> ${inner}${ed}</h${lv}>`;
+  return `<h${lv} id="${id}"><button type="button" class="fold" aria-expanded="true" aria-label="이 문단 접기/펼치기">▾</button><a class="hn" href="#" data-go="toc-box">${num}.</a> ${inner}${ed}</h${lv}>`;
 }
 function tocHtml(toc){
-  return `<nav class="toc" id="toc-box"><div class="toc-h"><b>목차</b><button type="button" class="tg" data-tg="all" aria-expanded="true" aria-label="목차 접기/펼치기">⋁</button></div><ul class="toc-l">${toc.map(t => `<li class="l${t.lv}"><a href="#" data-go="${t.id}"><span class="tn">${t.num}.</span> ${esc(t.text)}</a></li>`).join("")}</ul></nav>`;
+  return `<nav class="toc" id="toc-box"><div class="toc-h"><b>목차</b><button type="button" class="tg" data-tg="all" aria-expanded="true" aria-label="목차 접기/펼치기">▾</button></div><ul class="toc-l">${toc.map(t => `<li class="l${t.lv}"><a href="#" data-go="${t.id}"><span class="tn">${t.num}.</span> ${esc(t.text)}</a></li>`).join("")}</ul></nav>`;
 }
 function renderDoc(content, editTitle){
   const toc = [], nodes = content.content || [];
@@ -242,8 +242,8 @@ function bindDoc(){
       } else el.hidden = below !== null;
     });
   };
-  const flip = b => { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "⋁" : ">"; return open; };
-  const expandAll = () => { bodyEl?.querySelectorAll("button.fold").forEach(b => { b.setAttribute("aria-expanded", "true"); b.textContent = "⋁"; }); refresh(); };
+  const flip = b => { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); b.textContent = open ? "▾" : "▸"; return open; };
+  const expandAll = () => { bodyEl?.querySelectorAll("button.fold").forEach(b => { b.setAttribute("aria-expanded", "true"); b.textContent = "▾"; }); refresh(); };
   app.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.go !== "toc-box") expandAll(); document.getElementById(a.dataset.go)?.scrollIntoView({ behavior: "smooth" }); });
   bodyEl?.querySelectorAll("button.fold").forEach(b => b.onclick = () => { flip(b); refresh(); });
   const tg = $('#toc-box [data-tg="all"]');
@@ -616,14 +616,16 @@ async function editPage(title, secIdx){
   document.onkeydown = e => { if (e.key === "Escape") { const c = $("#cm"), w = $("#wp"); if (c) c.hidden = true; if (w) w.hidden = true; } };
 
   let previewing = false;
-  $("#pvb").onclick = async () => {
-    const b = $("#pvb");
-    if (previewing) { previewing = false; $("#pv").hidden = true; $("#editarea").hidden = false; b.textContent = "미리보기"; return; }
+  const showPv = async () => {
     const payload = secK ? { type: "doc", content: ed.getJSON().content } : docJson();
     await prepLinks(payload);
     $("#pv").innerHTML = `<div class="note">미리보기예요. 아직 저장되지 않았어요.${secK ? " (이 문단만 보여요)" : ""}</div><article><h1>${esc(title)}</h1>${topHtml(secK ? "" : infoboxHtml(payload, title), renderDoc(payload, null))}</article>`;
-    previewing = true; $("#editarea").hidden = true; $("#pv").hidden = false; b.textContent = "편집으로 돌아가기"; bindDoc(); scrollTo(0, 0);
+    previewing = true; $("#editarea").hidden = true; $("#pv").hidden = false; $("#pvb").textContent = "편집으로 돌아가기"; bindDoc(); scrollTo(0, 0);
   };
+  const hidePv = () => { previewing = false; $("#pv").hidden = true; $("#editarea").hidden = false; $("#pvb").textContent = "미리보기"; };
+  // 미리보기를 브라우저 기록에 한 칸으로 남겨서, 뒤로가기를 누르면 편집 화면으로 돌아와요
+  $("#pvb").onclick = async () => { if (previewing) history.back(); else { history.pushState({ pv: 1 }, ""); await showPv(); } };
+  window.onpopstate = e => { if (e.state && e.state.pv) { if (!previewing) showPv(); } else if (previewing) hidePv(); };
   const delBtn = $("#delDoc");
   if (delBtn) delBtn.onclick = async () => {
     if (!confirm(`‘${d.title}’ 문서를 삭제할까요?\n\n※ 이 삭제 버튼은 운영진에게만 보여요.\n이력은 남아 있고, 운영진이 ‘삭제된 문서’ 목록에서 복구할 수 있어요.`)) return;
@@ -665,6 +667,7 @@ async function editPage(title, secIdx){
   };
 }
 async function route(){
+  window.onpopstate = null;
   if (!session) return loginPage();
   if (member === null) return;
   if (!member) return blockedPage();
