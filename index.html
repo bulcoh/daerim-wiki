@@ -55,7 +55,7 @@ article th,#ed th{background:var(--soft)}
 article td p,article th p,#ed td p,#ed th p{margin:0}
 #ed .selectedCell{background:rgba(31,95,139,.18)}
 .wl{color:var(--link);border-bottom:1px solid var(--link)}
-a.ext::before,#ed a[href]::before,.ibedit a[href]::before{content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:.3em;vertical-align:-.28em;border-radius:5px;background:#38719C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E") center/72% no-repeat}
+a.ext::before,#ed a[href]::before,.ibedit .ProseMirror a[href]::before{content:"";display:inline-block;width:1.2em;height:1.2em;margin-right:.3em;vertical-align:-.28em;border-radius:5px;background:#38719C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E") center/72% no-repeat}
 .pop,.cm{position:fixed;z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
 .pop{padding:10px;width:min(360px,calc(100vw - 16px))}
 .cm{padding:4px;min-width:160px}
@@ -448,6 +448,7 @@ async function adminPage(){
     if (e) alert("처리하지 못했어요: " + e.message); else adminPage();
   });
 }
+const OVERVIEW = () => ({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "개요" }] });
 const INLINE = new Set(["bold", "italic", "strike", "link", "wiki"]);
 const strToDoc = v => {
   const parts = String(v || "").split(/(\[\[[^\[\]]{1,100}\]\])/).filter(Boolean).map(p => /^\[\[.+\]\]$/.test(p) ? { type: "wikiLink", attrs: { title: p.slice(2, -2).trim() } } : { type: "text", text: p });
@@ -483,6 +484,7 @@ async function editPage(title, secIdx){
     startCtr = ctrBefore(nodes, range[0]);
     nodes = nodes.slice(range[0], range[1]);
   } else if (!rows.length) rows = (PRESETS[d?.category || "기타"] || []).map(k => ({ k, doc: strToDoc("") }));
+  if (!secK && nodes[0]?.type !== "heading") nodes = [OVERVIEW(), ...nodes];
   try { await waitEditor(); } catch (e) { app.innerHTML = `<main class="one"><div>${esc(e.message)}</div></main>`; return; }
   const back = "#/w/" + encodeURIComponent(title);
   const top = secK
@@ -523,6 +525,7 @@ async function editPage(title, secIdx){
   const syncRows = () => rows.forEach(r => { if (r.ed) r.doc = r.ed.getJSON(); });
   const docJson = () => {
     const j = ed.getJSON();
+    if (!j.content?.length || j.content[0].type !== "heading") j.content = [OVERVIEW(), ...(j.content || [])];
     if (imgSrc) j.image = { src: imgSrc };
     syncRows();
     const rr = rows.map(r => ({ k: r.k.trim(), v: r.doc })).filter(r => r.k && !docEmpty(r.v));
