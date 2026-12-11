@@ -150,19 +150,23 @@ async function getMember(id){
   const { data } = await db.from("profiles").select("is_member").eq("id", id).maybeSingle();
   return !!data?.is_member;
 }
+let busy = false;
 async function boot(s){
-  if (s && session && s.user.id === session.user.id && member === true) { session = s; return; }
-  session = s; member = null; verifyError = ""; renderAuth();
-  if (!s) return route();
-  app.innerHTML = `<div class="center sub">멤버 확인 중…</div>`;
-  let ok = await getMember(s.user.id);
-  if (!ok && s.provider_token) {
-    const { data, error } = await db.functions.invoke("verify-member", { body: { discordToken: s.provider_token } });
-    if (error) verifyError = error.message;
-    else if (data && !data.member && data.reason !== "not_member") verifyError = data.reason || "";
-    ok = await getMember(s.user.id);
-  }
-  member = ok; route();
+  if (s && session && s.user.id === session.user.id && (member === true || busy)) { session = s; return; }
+  busy = true;
+  try {
+    session = s; member = null; verifyError = ""; renderAuth();
+    if (!s) return route();
+    app.innerHTML = `<div class="center sub">멤버 확인 중…</div>`;
+    let ok = await getMember(s.user.id);
+    if (!ok && s.provider_token) {
+      const { data, error } = await db.functions.invoke("verify-member", { body: { discordToken: s.provider_token } });
+      if (error) verifyError = error.message;
+      else if (data && !data.member && data.reason !== "not_member") verifyError = data.reason || "";
+      ok = await getMember(s.user.id);
+    }
+    member = ok; route();
+  } finally { busy = false; }
 }
 async function route(){
   if (!session) return loginPage();
