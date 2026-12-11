@@ -20,6 +20,13 @@ header form{flex:1;min-width:160px;max-width:420px}
 header input{width:100%;padding:7px 12px;border:0;border-radius:4px;font:inherit}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:5px 12px;border-radius:4px}
 header button{background:transparent;color:var(--brand-ink);border-color:rgba(255,255,255,.5)}
+#auth{position:relative;margin-left:8px}
+#auth .user{border:0;padding:6px 10px;font-weight:500}
+#auth .user:hover,#auth .user[aria-expanded="true"]{background:rgba(255,255,255,.16)}
+#auth .menu{position:absolute;right:0;top:calc(100% + 6px);min-width:130px;background:var(--bg);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px;z-index:10}
+#auth .menu[hidden]{display:none}
+#auth .menu button{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;padding:8px 12px}
+#auth .menu button:hover{background:var(--soft)}
 main{max-width:1000px;margin:0 auto;padding:20px 16px 60px;display:grid;grid-template-columns:1fr 220px;gap:28px}
 main.one{grid-template-columns:1fr;max-width:760px}
 h1{font-size:28px;margin:0 0 4px;border-bottom:2px solid var(--line);padding-bottom:8px}
@@ -42,7 +49,6 @@ ul.list{list-style:none;padding:0}ul.list li{padding:8px 0;border-bottom:1px sol
   <a class="logo" href="#/">대림위키</a>
   <form id="sf"><input id="q" type="search" placeholder="문서 검색" autocomplete="off"></form>
   <a href="#/recent">최근 수정</a>
-  <a href="#/random">무작위</a>
   <span id="auth"></span>
 </header>
 <div id="app"></div>
@@ -94,7 +100,12 @@ function renderAuth(){
   if (!session) { el.innerHTML = `<button id="login">디스코드로 로그인</button>`; $("#login").onclick = login; }
   else {
     const m = session.user.user_metadata || {};
-    el.innerHTML = `${esc(m.custom_claims?.global_name || m.full_name || "멤버")} <button id="logout">로그아웃</button>`;
+    el.innerHTML = `<button class="user" id="um" aria-haspopup="true" aria-expanded="false">${esc(m.custom_claims?.global_name || m.full_name || "멤버")} ▾</button><div class="menu" id="umenu" hidden><button id="logout">로그아웃</button></div>`;
+    const um = $("#um"), menu = $("#umenu");
+    const close = () => { menu.hidden = true; um.setAttribute("aria-expanded", "false"); };
+    um.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; um.setAttribute("aria-expanded", String(!menu.hidden)); };
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
     $("#logout").onclick = () => db.auth.signOut();
   }
 }
