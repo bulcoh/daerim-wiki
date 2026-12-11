@@ -151,16 +151,29 @@ const isStaff = () => myRole === "staff" || myRole === "admin";
 let session = null, member = null, verifyError = "";
 
 // ---- 본문 렌더링 (편집기에서 저장한 내용을 화면에 그림) ----
+
 function renderText(n){
-  let h = esc(n.text);
+  const raw = typeof n.text === "string"
+    ? n.text
+    : (typeof n.text?.text === "string" ? n.text.text : "");
+
+  let h = esc(raw);
+
   for (const m of n.marks || []) {
     if (m.type === "bold") h = `<strong>${h}</strong>`;
     if (m.type === "italic") h = `<em>${h}</em>`;
     if (m.type === "strike") h = `<s>${h}</s>`;
-    if (m.type === "link" && /^https?:\/\//.test(m.attrs?.href || "")) h = `<a class="ext" href="${esc(m.attrs.href)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
+
+    const href = typeof m.attrs?.href === "string" ? m.attrs.href : "";
+
+    if (m.type === "link" && /^https?:\/\//.test(href)) {
+      h = `<a class="ext" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${h}</a>`;
+    }
   }
+
   return h;
 }
+
 function renderNode(n, toc){
   const kids = () => (n.content || []).map(c => renderNode(c, toc)).join("");
   switch (n.type) {
