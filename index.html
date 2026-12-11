@@ -26,7 +26,8 @@ header form{flex:1;min-width:160px;max-width:420px}
 header input{width:100%;padding:7px 12px;border:0;border-radius:4px;font:inherit}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:5px 12px;border-radius:4px}
 header button{background:transparent;color:var(--brand-ink);border-color:rgba(255,255,255,.5)}
-#auth{position:relative;margin-left:8px}
+#auth{position:relative;margin-left:auto}
+header > a:not(.logo){margin:0 4px}
 #auth .user{border:0;padding:6px 10px;font-weight:500}
 #auth .user:hover,#auth .user[aria-expanded="true"]{background:rgba(255,255,255,.16)}
 #auth .menu{position:absolute;right:0;top:calc(100% + 6px);min-width:130px;background:var(--bg);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px;z-index:10}
@@ -310,7 +311,7 @@ async function categoryPage(name){
 }
 async function recentPage(limit, title){
   const { data, error } = await db.from("documents").select("title,category,updated_at").eq("is_deleted", false).order("updated_at", { ascending: false }).limit(limit);
-  app.innerHTML = `<main class="one"><div><h1>${title}</h1>${error ? `<p>불러오지 못했어요: ${esc(error.message)}</p>` : listHtml(data)}</div></main>`;
+  app.innerHTML = `<main class="one"><div><h1>${title}</h1>${error ? `<p>불러오지 못했어요: ${esc(error.message)}</p>` : listHtml(data) + `<p class="sub">최근 수정된 문서 ${limit}개만 보여요.${limit < 50 ? ' 더 보려면 <a href="#/recent">최근 수정</a>이나 <a href="#/categories">분류</a>를 이용하세요.' : ""}</p>`}</div></main>`;
 }
 async function searchPage(q){
   const { data, error } = await db.from("documents").select("title,category,updated_at").eq("is_deleted", false).ilike("title", `%${q.replace(/[%_]/g, "")}%`).limit(50);
